@@ -12,7 +12,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Sân Tập Số Sàn – Mô phỏng lái xe số sàn và sa hình hạng B</title>
-<meta name="description" content="Tập lái ô tô số sàn miễn phí ngay trên trình duyệt: côn, ga, phanh, điểm bám, lên xuống số và 11 bài sa hình hạng B chấm điểm theo Thông tư 05/2024/TT-BGTVT.">
+<meta name="description" content="Tập lái ô tô số sàn miễn phí ngay trên trình duyệt: côn, ga, phanh, điểm bám, lên xuống số và 11 bài sa hình hạng B chấm điểm theo Thông tư 12/2025/TT-BCA.">
 <meta name="robots" content="index, follow">
 <meta name="author" content="datdao5898">
 <meta name="theme-color" content="#141a21">
@@ -39,7 +39,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <meta name="twitter:title" content="Sân Tập Số Sàn – Mô phỏng lái xe số sàn hạng B">
 <meta name="twitter:description" content="Tập lái số sàn và 11 bài sa hình hạng B ngay trên trình duyệt.">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Sân Tập Số Sàn","url":"https://laixesosan.com/","description":"Mô phỏng lái ô tô số sàn và 11 bài sa hình sát hạch hạng B, chấm điểm theo Thông tư 05/2024/TT-BGTVT.","inLanguage":"vi","applicationCategory":"EducationalApplication","operatingSystem":"Mọi trình duyệt hiện đại","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"VND"},"license":"https://opensource.org/licenses/MIT"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Sân Tập Số Sàn","url":"https://laixesosan.com/","description":"Mô phỏng lái ô tô số sàn và 11 bài sa hình sát hạch hạng B, chấm điểm theo Thông tư 12/2025/TT-BCA.","inLanguage":"vi","applicationCategory":"EducationalApplication","operatingSystem":"Mọi trình duyệt hiện đại","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"VND"},"license":"https://opensource.org/licenses/MIT"}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&display=swap">
@@ -1322,6 +1322,58 @@ const CABIN=(()=>{
   const dE=o=>{const n=o.p.length;let x=0,y=0,z=0;for(const a of o.p){x+=a[0];y+=a[1];z+=a[2]}return Math.hypot(x/n-EYE.x,y/n-EYE.y,z/n-EYE.z)};
   return L.map(o=>[dE(o),o]).sort((a,b)=>b[0]-a[0]).map(a=>a[1]);
 })();
+/* Điểm trong xe ra màn hình: [x, y, số điểm ảnh trên một mét] */
+function scrPt(k,p){const q=camPt(k,p);if(q[2]<.05)return null;const sc=k.F/q[2];return[k.cx+q[0]*sc,k.cy-q[1]*sc,sc]}
+/* Cụm đồng hồ sau vô lăng, nhìn qua nửa trên vành vô lăng như xe thật: vòng tua bên trái, tốc độ bên phải, đèn báo ở giữa */
+function drawCluster(c,k,t){
+  const X=1.95,Y0=-.56,Y1=-.18;
+  fillPoly(c,k,[[X,Y0,.86],[X,Y1,.86],[X,Y1,.99],[X,Y0,.99]],'#0a0d10');
+  fillPoly(c,k,[[X+.01,Y0-.03,.995],[X+.01,Y1+.03,.995],[X-.1,Y1+.02,1.005],[X-.1,Y0-.02,1.005]],'#1b2127');
+  const on=s.engine||s.crank>0,bl=Math.floor(t/380)%2===0;
+  c.textAlign='center';c.textBaseline='middle';
+  const dial=(y,val,vmax,n,red,txt,unit)=>{const P=scrPt(k,[X-.005,y,.925]);if(!P)return;const[x,yy,sc]=P,r=.046*sc;if(r<5)return;
+    c.fillStyle='#040608';c.beginPath();c.arc(x,yy,r,0,7);c.fill();c.strokeStyle='#3a4652';c.lineWidth=Math.max(1,r*.05);c.stroke();
+    const a0=Math.PI*.75,sp=Math.PI*1.5;
+    if(red){c.strokeStyle='#d8402f';c.lineWidth=Math.max(1.5,r*.09);c.beginPath();c.arc(x,yy,r*.8,a0+sp*red,a0+sp);c.stroke()}
+    c.strokeStyle=on?'#bcd6ea':'#47525c';c.lineWidth=Math.max(1,r*.035);
+    for(let i=0;i<=n;i++){const a=a0+sp*i/n;c.beginPath();c.moveTo(x+Math.cos(a)*r*.88,yy+Math.sin(a)*r*.88);c.lineTo(x+Math.cos(a)*r*.72,yy+Math.sin(a)*r*.72);c.stroke()}
+    const a=a0+sp*clamp(val/vmax,0,1);c.strokeStyle='#ff7a1a';c.lineWidth=Math.max(1.3,r*.06);c.lineCap='round';c.beginPath();c.moveTo(x,yy);c.lineTo(x+Math.cos(a)*r*.82,yy+Math.sin(a)*r*.82);c.stroke();c.lineCap='butt';
+    if(r>16){c.fillStyle=on?'#eaf3f9':'#56616b';c.font=`700 ${Math.round(r*.3)}px "Chakra Petch",sans-serif`;c.fillText(txt,x,yy+r*.46);
+      c.fillStyle='#7f8c97';c.font=`600 ${Math.round(r*.16)}px "Chakra Petch",sans-serif`;c.fillText(unit,x,yy+r*.72)}
+  };
+  const rpm=s.we*RPM;
+  dial(-.45,rpm,7000,7,6/7,(rpm/1000).toFixed(1),'x1000 v/p');
+  dial(-.29,kmh(s),180,9,0,Math.round(kmh(s))+'','km/h');
+  const M=scrPt(k,[X-.005,-.37,.925]);if(!M)return;
+  const[x,y,sc]=M,u=.006*sc;if(u<1)return;
+  /* Xi nhan và đèn khẩn cấp: hai mũi tên xanh nháy cùng nhịp với tiếng tạch tạch */
+  const arrow=d=>{c.fillStyle='#3ce06f';c.beginPath();c.moveTo(x+d*4.6*u,y-6*u);c.lineTo(x+d*1.8*u,y-8.4*u);c.lineTo(x+d*1.8*u,y-3.6*u);c.closePath();c.fill()};
+  if(bl&&(s.blink===-1||s.hazard))arrow(-1);if(bl&&(s.blink===1||s.hazard))arrow(1);
+  /* Phanh tay: chữ P trong vòng tròn đỏ */
+  if(s.hb){c.strokeStyle=c.fillStyle='#ff3b2f';c.lineWidth=Math.max(1,u*.45);c.beginPath();c.arc(x-2.6*u,y+1.2*u,1.9*u,0,7);c.stroke();c.font=`700 ${Math.max(6,2.4*u)}px "Chakra Petch",sans-serif`;c.fillText('P',x-2.6*u,y+1.3*u)}
+  /* Chưa thắt dây an toàn: hình người có dây chéo màu đỏ */
+  if(!s.belt){c.strokeStyle=c.fillStyle='#ff3b2f';c.lineWidth=Math.max(1,u*.5);const bx=x+2.6*u,by=y+1.2*u;
+    c.beginPath();c.arc(bx,by-1.5*u,.6*u,0,7);c.fill();c.beginPath();c.moveTo(bx,by-.7*u);c.lineTo(bx,by+1.9*u);c.moveTo(bx-1.1*u,by-.5*u);c.lineTo(bx+1.1*u,by+1.4*u);c.stroke()}
+  /* Chưa nổ máy: đèn ắc quy đỏ */
+  if(!s.engine){c.strokeStyle='#ff3b2f';c.lineWidth=Math.max(1,u*.45);c.strokeRect(x-1.5*u,y+4*u,3*u,1.9*u);c.beginPath();c.moveTo(x-1*u,y+4*u);c.lineTo(x-1*u,y+3.4*u);c.moveTo(x+1*u,y+4*u);c.lineTo(x+1*u,y+3.4*u);c.stroke()}
+  /* Số đang gài, giống đèn báo số trên xe sát hạch */
+  c.fillStyle=s.gear==='R'?'#ff9d2e':'#ffb53d';c.font=`700 ${Math.max(7,3*u)}px "Chakra Petch",sans-serif`;c.fillText(s.gear,x,y+(s.engine?4.6:8.4)*u);
+}
+/* Thiết bị chấm điểm trên táp-lô xe sát hạch: màn hình điểm, đèn xanh báo lệnh xuất phát (tắt khi qua vạch 5 m), đèn đỏ báo tình huống nguy hiểm */
+function drawExamBox(c,k,t){
+  const X=2.02,Y0=-.02,Y1=.2,Z0=.935,Z1=1.01;
+  fillPoly(c,k,[[X,Y0,Z0],[X,Y1,Z0],[X,Y1,Z1],[X,Y0,Z1]],'#16191c');
+  fillPoly(c,k,[[X,Y0,Z1],[X,Y1,Z1],[X+.06,Y1,Z1-.005],[X+.06,Y0,Z1-.005]],'#22272c');
+  const P=scrPt(k,[X-.002,(Y0+Y1)/2,(Z0+Z1)/2]);if(!P)return;const[x,y,sc]=P,u=.01*sc;if(u<1.5)return;
+  const key=exam.ids[exam.i],cur=ST[key];
+  const green=!exam.over&&exam.active&&key==='start'&&exam.st.go;
+  const red=exam.d&&!exam.d.done&&exam.d.phase===1&&Math.floor(t/250)%2===0;
+  c.fillStyle='#0d2a1a';c.fillRect(x-9*u,y-2.6*u,10*u,5.2*u);
+  c.fillStyle='#6dff9e';c.font=`700 ${Math.max(7,3.6*u)}px "Chakra Petch",sans-serif`;c.textAlign='center';c.textBaseline='middle';
+  c.fillText(exam.over?(exam.pass?'ĐẠT':'TRƯỢT'):String(exam.score),x-4*u,y+.2*u);
+  const lamp=(lx,col,lit)=>{c.fillStyle=lit?col:'#2a2f34';c.beginPath();c.arc(lx,y,1.8*u,0,7);c.fill();if(lit){c.fillStyle=col+'55';c.beginPath();c.arc(lx,y,3.2*u,0,7);c.fill()}};
+  lamp(x+4*u,'#36e06a',green);lamp(x+8.4*u,'#ff3b2f',red);
+}
 function drawCabinWheel(c,k){
   const C=[1.74,-.37,.86],e1=[0,1,0],e2=[.34,0,.94],R=.185,rot=s.steer*3*Math.PI;
   const pt=(phi,r)=>{const a=phi+rot,u=Math.sin(a)*r,v=Math.cos(a)*r;return camPt(k,[C[0]+u*e1[0]+v*e2[0],C[1]+u*e1[1]+v*e2[1],C[2]+u*e1[2]+v*e2[2]])};
@@ -1352,6 +1404,14 @@ function drawMirror(c,name,x,y,w,h,camX,camY,yaw,t,side,turn){
   c.beginPath();c.roundRect(x+3,y+3,w-6,h-6,side?7:5);c.clip();
   c.translate(x+w,y);c.scale(-1,1);c.drawImage(m,0,0,w,h);
   c.restore();
+  if(!side){ /* Gương giữa nhìn qua kính sau: trần xe, hai cột C, bệ kính sau và tựa đầu ghế sau */
+    c.save();c.beginPath();c.roundRect(x+3,y+3,w-6,h-6,5);c.clip();
+    c.fillStyle='#1b2026';c.fillRect(x,y,w,h*.17);
+    for(const sg of[0,1]){c.beginPath();const ex=sg?x+w:x,d=sg?-1:1;c.moveTo(ex,y);c.lineTo(ex+d*w*.15,y);c.lineTo(ex+d*w*.07,y+h);c.lineTo(ex,y+h);c.fill()}
+    c.fillStyle='#2a3036';c.fillRect(x,y+h*.85,w,h*.15);
+    c.fillStyle='#30363d';for(const f of[.24,.62]){c.beginPath();c.roundRect(x+w*f,y+h*.56,w*.14,h*.34,4);c.fill()}
+    c.restore();
+  }
   if(side){ /* Một dải thân xe ở mép trong gương */
     c.save();c.beginPath();c.roundRect(x+3,y+3,w-6,h-6,7);c.clip();
     const bw=w*.17;c.fillStyle='#e6e9e7';c.fillRect(side<0?x+w-3-bw:x+3,y,bw,h);c.restore();
@@ -1379,12 +1439,9 @@ function drawCabin(t){
   // Nội thất đi theo đầu người lái
   const ki=mkCam(eyeX,eyeY,eyeZ,look.yaw,BASE_PITCH-.13*b,F,cx,cy);
   for(const o of CABIN)fillPoly(c,ki,o.p,o.col);
+  drawCluster(c,ki,t);
+  if(lesson&&lesson.exam&&exam)drawExamBox(c,ki,t);
   drawCabinWheel(c,ki);
-  if(s.blink&&Math.floor(t/380)%2===0){
-    const ax=cx+(s.blink>0?70:-70),ay=h-26,dir=s.blink;
-    if(Math.abs(look.yaw)<.8){c.fillStyle='#5dcb73';c.beginPath();c.moveTo(ax+dir*16,ay);c.lineTo(ax,ay-11);c.lineTo(ax,ay+11);c.closePath();c.fill()}
-  }
-  if(s.hazard&&Math.floor(t/380)%2===0&&Math.abs(look.yaw)<.8){c.fillStyle='#f0604f';c.beginPath();c.moveTo(cx,h-40);c.lineTo(cx+15,h-14);c.lineTo(cx-15,h-14);c.closePath();c.fill()}
   // Gương: ảnh phía sau được lật như gương thật
   if(Math.abs(look.yaw)<.9){
     const lessonEl=$('lesson');
@@ -1403,9 +1460,9 @@ function drawCabin(t){
 }
 
 /* ---------- Thi sa hình hạng B ---------- */
-/* Điểm trừ theo Thông tư 05/2024/TT-BGTVT (18 phút, 100 điểm, đạt từ 80). Danh mục bài có đối chiếu Thông tư 12/2025/TT-BCA.
+/* Điểm trừ và danh mục bài theo Thông tư 12/2025/TT-BCA, Phụ lục sát hạch lái xe trong hình hạng B (18 phút, 100 điểm, đạt từ 80).
    Hình các bài lấy kích thước dựa theo QCVN 15:2026/BCA (quanh co và ô ghép nới rộng như sân thật), bố cục sân là mô phỏng, không phải bản vẽ của một trung tâm cụ thể. */
-const EXAM_NOTE='Điểm trừ theo Thông tư 05/2024/TT-BGTVT, danh mục và số thứ tự bài theo Thông tư 12/2025/TT-BCA. Sân bố trí theo kiểu thường gặp ở các trung tâm sát hạch, đi lần lượt từ bài 1 đến bài 11; kích thước hình các bài dựa theo QCVN 15:2026/BCA với xe dài 4,3 m, rộng 1,75 m (quanh co và hai ô ghép xe nới rộng như sân thật). Đây là công cụ ôn tập, không thay thế quy định và sân thi thật.';
+const EXAM_NOTE='Điểm trừ, danh mục và số thứ tự bài theo Thông tư 12/2025/TT-BCA. Sân bố trí theo kiểu thường gặp ở các trung tâm sát hạch, đi lần lượt từ bài 1 đến bài 11; kích thước hình các bài dựa theo QCVN 15:2026/BCA với xe dài 4,3 m, rộng 1,75 m (quanh co và hai ô ghép xe nới rộng như sân thật). Đây là công cụ ôn tập, không thay thế quy định và sân thi thật.';
 const SPEED_MAX=24,RPM_MAX=4000,TOTAL_LIMIT=18*60,HW=Math.PI,HS=Math.PI/2,HN=-Math.PI/2;
 /* ---- Bản đồ sân thi: bố cục gọn kiểu sân sát hạch thật, kích thước hình theo QCVN 15:2026/BCA ----
    Xe sát hạch mô phỏng dài a = 4,3 m, rộng b = 1,75 m. Vuông góc rộng 2,2b = 3,85 m giữa hai vạch giới hạn. Quanh co, ghép dọc và ghép ngang
@@ -1414,7 +1471,8 @@ const SPEED_MAX=24,RPM_MAX=4000,TOTAL_LIMIT=18*60,HW=Math.PI,HS=Math.PI/2,HN=-Ma
    Toạ độ: x tăng về phía đông, y tăng về phía nam (như trên màn hình). Đường chính rộng 7 m hai làn, xe đi làn bên phải. */
 const CURB=.35;
 const EX_DOC={x0:43.6,x1:46.4,y0:-22.5,y1:-16.7},EX_NGANG={x0:68,x1:75.4,y0:-22.5,y1:-19.9};
-const LIGHT_POS=[8.6,-4.9],STOP_LIGHT=8.5;
+/* Đèn đặt ở góc phải phía bên kia ngã tư để người lái dừng ở vạch vẫn nhìn thấy */
+const LIGHT_POS=[-8.6,-4.9],STOP_LIGHT=8.5;
 const D2R=Math.PI/180;
 function arcPts(cx,cy,r,a0,a1){const n=Math.max(2,Math.ceil(Math.abs(a1-a0)*r/.5)),o=[];for(let i=1;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return o}
 /* w: bề rộng tới bó vỉa; lw: bề rộng chấm vạch (mặc định bằng w); cap: kéo dài nửa bề rộng ở đầu hoặc cuối để góc vuông kín */
@@ -1536,13 +1594,17 @@ function buildExamG3(){
 }
 const EX_SIGNS=[[-60,42,'2'],[-48,42,'3'],[5,42,'4'],[12,-5.6,'5'],[-5.6,-12,'6'],[38,-19.5,'7'],[64,-19.5,'8'],[64,-47.6,'9'],[38,-47.6,'10'],[36,5.6,'11']];
 const EX_LABELS=[[-73,44.5,'XUẤT PHÁT'],[-55,44.5,'NGƯỜI ĐI BỘ'],[-31,44.5,'DỐC 10%'],[7,44.5,'VỆT BÁNH XE'],[28,44.5,'VÒNG VUÔNG GÓC'],[24,-7,'NGÃ TƯ'],[8,-28,'QUANH CO'],[45,-14.5,'GHÉP DỌC'],[71,-17.5,'GHÉP NGANG'],[54,-49.5,'ĐƯỜNG SẮT'],[10,-49.5,'THAY ĐỔI SỐ'],[42,8,'KẾT THÚC']];
-function lightColor(){return exam&&exam.light==='red'?'#ff3b2f':'#35d35f'}
+function lightColor(){return exam&&exam.light==='red'?'#ff3b2f':exam&&exam.light==='yellow'?'#ffc21a':'#35d35f'}
 function trafficLight3D(c,k){
   const q=camPt(k,[LIGHT_POS[0],LIGHT_POS[1],0]);if(q[2]<1)return;
-  const sc=k.F/q[2],x=k.cx+q[0]*sc,y=k.cy-q[1]*sc,top=y-3.2*sc;
+  const sc=k.F/q[2],x=k.cx+q[0]*sc,y=k.cy-q[1]*sc,top=y-2.5*sc;
   c.fillStyle='#39424a';c.fillRect(x-.06*sc,top,.12*sc,y-top);
-  c.fillStyle='#14181c';c.fillRect(x-.22*sc,top-.75*sc,.44*sc,1.05*sc);
-  c.fillStyle=lightColor();c.beginPath();c.arc(x,top-.22*sc,.17*sc,0,7);c.fill();
+  /* Đèn ba màu đỏ, vàng, xanh từ trên xuống, kèm bảng đếm ngược thời gian đèn đỏ như ở sân sát hạch */
+  const L=exam?exam.light:'green',bw=.44*sc,bh=1.3*sc,by=top-bh+.2*sc;
+  c.fillStyle='#14181c';c.fillRect(x-bw/2,by,bw,bh);
+  [['red','#ff3b2f'],['yellow','#ffc21a'],['green','#35d35f']].forEach(([n,col],i)=>{c.fillStyle=L===n?col:'#2b3035';c.beginPath();c.arc(x,by+bh*(2*i+1)/6,.15*sc,0,7);c.fill()});
+  if(exam&&L==='red'&&exam.lightLeft>0&&sc>5){c.fillStyle='#0b0d0f';c.fillRect(x-.3*sc,by+bh+.04*sc,.6*sc,.38*sc);
+    c.fillStyle='#ff3b2f';c.font=`700 ${Math.max(6,Math.round(.3*sc))}px "Chakra Petch",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(Math.ceil(exam.lightLeft)).padStart(2,'0'),x,by+bh+.24*sc)}
 }
 function drawExamGround(c){
   c.fillStyle=PAT.grass;c.fillRect(-WALL.x,-WALL.y,WALL.x*2,WALL.y*2);
@@ -1583,8 +1645,8 @@ function stopResult(d,name){
 }
 /* Vùng mũi xe theo từng bài. Làn đi: đường đầu sân (đi về đông) y≈37,75; đường giữa sân y≈∓1,75; đường ghép xe y≈-24,25; đường cuối sân (đi về tây) y≈-43,75 */
 const ST={
- start:{no:1,name:'Xuất phát',pose:{x:-76,y:37.75,h:0,engine:true,gear:'N',hb:true},enter:()=>true,exit:frontIn(-64,-48,31,43),
-  text:'Thắt dây an toàn, chờ lệnh. Có lệnh thì bật xi nhan trái và xuất phát trong 20 giây. Qua vạch 5 m thì tắt xi nhan.',keys:['belt','bl','clutch','hb'],hl:[],zone:{x:-69,y:37.75,w:4,h:3.5},
+ start:{no:1,name:'Xuất phát',pose:{x:-76,y:37.75,h:0,engine:true,gear:'N',hb:true},enter:()=>true,exit:frontIn(-66,-48,31,43),
+  text:'Thắt dây an toàn, chờ lệnh (đèn xanh trên xe bật). Có lệnh thì bật xi nhan trái và qua vạch xuất phát trong 20 giây. Tắt xi nhan trước khi qua vạch 5 m (đèn xanh trên xe tắt).',keys:['belt','bl','clutch','hb'],hl:[],zone:{x:-69,y:37.75,w:4,h:3.5},
   tick(st,dt){
     st.t=(st.t||0)+dt;
     if(st.t<2.5)return;
@@ -1599,7 +1661,7 @@ const ST={
       if(el>30)dq('Xuất phát: quá 30 giây chưa qua vạch');
     }
   },
-  done(){if(s.blink===-1)deduct(5,'Xuất phát: không tắt xi nhan trái sau vạch 5 m')}},
+  done(){if(s.blink===-1)deduct(5,'Xuất phát: không tắt xi nhan trái ở khoảng cách 5 m sau vạch')}},
  ped:{no:2,name:'Dừng xe nhường đường cho người đi bộ',pose:{x:-74,y:37.75,h:0,engine:true,gear:'N',hb:false},enter:frontIn(-64,-46,31,43),exit:frontIn(-51,-44,31,43),
   text:'Dừng sao cho cản trước cách vạch không quá 0,5 m, rồi đi tiếp.',keys:['brake','clutch'],hl:['brake','clutch'],zone:{x:-58.25,y:37.75,w:.5,h:3.5},
   tick(st,dt){checkStop(st,dt,-58-frontPt()[0],d=>stopResult(d,'Người đi bộ'))},
@@ -1630,11 +1692,12 @@ const ST={
     chk(fr,'fOk','trước');chk(rr,'rOk','sau');
   }},
  light:{no:5,name:'Qua ngã tư có đèn tín hiệu (rẽ phải)',pose:{x:40,y:-1.75,h:HW,engine:true,gear:'N',hb:false},enter:frontIn(2,30,-4,1),exit:frontIn(-1,5,-13,-8),
-  text:'Đèn đỏ thì dừng trước vạch, không quá 0,5 m. Bật xi nhan phải, đèn xanh thì rẽ phải trong 20 giây.',keys:['br','brake','steer'],hl:['blinkR','brake'],zone:{x:STOP_LIGHT+.25,y:-1.75,w:.5,h:3.5},
-  onEnter(st){exam.light='red';st.red=6+Math.random()*6;st.t=0},
+  text:'Đèn đỏ thì dừng trước vạch, không quá 0,5 m. Bật xi nhan phải. Đèn xanh hoặc vàng thì được đi, qua ngã tư trong 20 giây.',keys:['br','brake','steer'],hl:['blinkR','brake'],zone:{x:STOP_LIGHT+.25,y:-1.75,w:.5,h:3.5},
+  /* Thi đủ bài: đèn chạy theo chu kỳ nên có lúc tới nơi gặp đèn xanh. Luyện riêng bài này luôn gặp đèn đỏ để tập dừng. */
+  onEnter(st){st.t=0;st.g=0;if(exam.full&&Math.random()<.35){exam.light='green';lesson.zone=null}else{exam.light='red';st.red=6+Math.random()*6}},
   tick(st,dt){
     st.t+=dt;
-    if(exam.light==='red'&&st.t>=st.red){exam.light='green';st.g=0;snd.tick(990)}
+    if(exam.light==='red'){exam.lightLeft=st.red-st.t;if(st.t>=st.red){exam.light='green';st.g=0;snd.tick(990)}}else exam.lightLeft=0;
     if(exam.light==='green')st.g+=dt;
     /* Xe đi về hướng tây: khoảng cách tới vạch là toạ độ mũi xe trừ toạ độ vạch */
     const[fx,fy]=frontPt(),d=fx-STOP_LIGHT;
@@ -1653,10 +1716,10 @@ const ST={
   text:'Đi trong vùng giới hạn, không đè vạch, hoàn thành trong 2 phút.',keys:['steer','bite','brake'],hl:['wheel'],zone:{x:27.75,y:-19,w:4.6,h:2}},
  doc:{no:7,name:'Ghép xe dọc vào nơi đỗ',pose:{x:24,y:-24.25,h:0,engine:true,gear:'N',hb:false},enter:frontIn(33,60,-30,-16),exit:frontIn(61,70,-30,-22),lines:true,limit:120,
   text:'Tiến qua nơi đỗ, lùi đuôi xe vào khung bên phải. Cả thân xe nằm trong vạch và dừng lại thì có tín hiệu, rồi tiến ra đi tiếp.',keys:['steer','bite','brake'],hl:['wheel','clutch'],zone:{x:45,y:-19.6,w:2.8,h:5.8},
-  tick(st,dt){checkPark(st,dt,EX_DOC,()=>Math.sin(s.h)<-.85)},done(st){if(!st.parked)dq('Ghép dọc: chưa ghép được xe vào nơi đỗ')}},
+  tick(st,dt){checkPark(st,dt,EX_DOC,()=>Math.sin(s.h)<-.85)},done(st){parkDone(st,'Ghép dọc')}},
  ngang:{no:8,name:'Ghép xe ngang vào nơi đỗ',pose:{x:55,y:-24.25,h:0,engine:true,gear:'N',hb:false},enter:frontIn(62,95,-30,-16),exit:frontIn(86,94,-40,-31),lines:true,limit:120,
   text:'Tiến qua nơi đỗ, lùi chếch vào khung bên phải rồi trả lái để xe nằm song song với lề. Dừng có tín hiệu rồi đi tiếp.',keys:['steer','bite','brake'],hl:['wheel','clutch'],zone:{x:71.7,y:-21.2,w:7.4,h:2.6},
-  tick(st,dt){checkPark(st,dt,EX_NGANG,()=>Math.cos(s.h)>.9)},done(st){if(!st.parked)dq('Ghép ngang: chưa ghép được xe vào nơi đỗ')}},
+  tick(st,dt){checkPark(st,dt,EX_NGANG,()=>Math.cos(s.h)>.9)},done(st){parkDone(st,'Ghép ngang')}},
  rail:{no:9,name:'Tạm dừng ở chỗ có đường sắt chạy qua',pose:{x:76,y:-43.75,h:HW,engine:true,gear:'N',hb:false},enter:frontIn(61,80,-48,-38),exit:frontIn(42,50,-48,-38),
   text:'Dừng cách vạch không quá 0,5 m, rồi đi qua đường sắt.',keys:['brake','clutch'],hl:['brake','clutch'],zone:{x:60.25,y:-43.75,w:.5,h:3.5},
   tick(st,dt){checkStop(st,dt,frontPt()[0]-60,d=>stopResult(d,'Đường sắt'))},
@@ -1687,6 +1750,7 @@ const ST={
 };
 function checkPark(st,dt,b,headingOk){
   if(st.parked)return;
+  if(bodyIn(b)&&headingOk())st.inside=true;
   if(bodyIn(b)&&Math.abs(s.v)<.05){
     st.p=(st.p||0)+dt;
     if(st.p>.6){
@@ -1696,6 +1760,8 @@ function checkPark(st,dt,b,headingOk){
     }
   }else st.p=0;
 }
+/* TT 12/2025: thân xe đã nằm trọn trong khu vực ghép mà không có tín hiệu kết thúc thì trừ 5 điểm; hết bài vẫn chưa vào được thì đình chỉ */
+function parkDone(st,n){if(st.parked)return;if(st.inside)deduct(5,`${n}: ghép xe không đúng vị trí, không có tín hiệu báo kết thúc`);else dq(`${n}: chưa ghép được xe vào nơi đỗ`)}
 const stationLesson=k=>({id:'exam-'+k,name:ST[k].name,sub:(ST[k].lines?'Có vạch giới hạn, ':'')+'chấm điểm như thi thật',exam:true,ids:[k],pose:ST[k].pose,steps:[]});
 const EXAM_FULL={id:'exam',name:'Thi thử sa hình đủ bài',sub:'11 bài và tình huống nguy hiểm, 18 phút, 100 điểm, đạt từ 80',exam:true,full:true,ids:['start','ped','hill','vet','light','curve','doc','ngang','rail','gear','finish'],pose:ST.start.pose,steps:[]};
 const EXAM_SINGLES=['start','ped','hill','vet','light','curve','doc','ngang','rail','gear','finish','danger'].map(stationLesson);
