@@ -16,6 +16,8 @@ Mở `index.html` bằng trình duyệt là lái được ngay, không cần cà
 
 Các liên kết sang trang hướng dẫn dùng đường dẫn không đuôi (`/huong-dan`) như trên trang thật, nên muốn bấm được chúng thì chạy qua một máy chủ tĩnh có hỗ trợ kiểu đường dẫn này, ví dụ `npx serve`.
 
+Góc nhìn khoang lái vẽ bằng WebGL qua [three.js](https://threejs.org) (giấy phép MIT, bản rút gọn trong `vendor/`), chỉ tải khi vào khoang lái. Máy không có WebGL hoặc mở thẳng file `index.html` thì tự dùng cách vẽ canvas 2D.
+
 ## Pháp lý
 
 - [Điều khoản sử dụng](dieu-khoan.html)

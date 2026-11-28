@@ -884,7 +884,7 @@ function fit(cv){const r=cv.getBoundingClientRect(),d=dpr(),w=Math.round(r.width
 function speckle(base,dots,size,scale){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,size,size);
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   for(const[col,n,r]of dots){x.fillStyle=col;for(let i=0;i<n;i++){x.beginPath();x.arc(rnd()*size,rnd()*size,rnd()*r+.4,0,7);x.fill()}}
-  const wc=$('world').getContext('2d'),p=wc.createPattern(c,'repeat');p.setTransform(new DOMMatrix().scale(scale));return p}
+  const wc=$('world').getContext('2d'),p=wc.createPattern(c,'repeat');p.setTransform(new DOMMatrix().scale(scale));p.src=c;p.metres=size/scale;return p}
 const wctx=$('world').getContext('2d');
 const PAT={
   grass:speckle('#5c7a44',[['#54703e',900,2.6],['#67864c',800,2],['#4c6838',260,3.2]],256,1/9),
@@ -1038,6 +1038,7 @@ function updateCam(w,h){
   let da=s.h-cam.a;da=Math.atan2(Math.sin(da),Math.cos(da));cam.a+=da*ease(.08);
 }
 function drawWorld(t){
+  hide3D();
   const cv=$('world'),{w,h,d}=fit(cv),c=wctx;
   c.setTransform(d,0,0,d,0,0);c.fillStyle='#47603a';c.fillRect(0,0,w,h);
   updateCam(w,h);
@@ -1433,6 +1434,10 @@ function drawMirror(c,name,x,y,w,h,camX,camY,yaw,t,side,turn){
   c.beginPath();c.roundRect(x+3,y+3,w-6,h-6,side?7:5);c.clip();
   c.translate(x+w,y);c.scale(-1,1);c.drawImage(m,0,0,w,h);
   c.restore();
+  mirrorDecor(c,x,y,w,h,side);
+}
+/* Viền gương, khung kính sau và dải thân xe trong gương; dùng chung cho cách vẽ 2D và 3D */
+function mirrorDecor(c,x,y,w,h,side){
   if(!side){ /* Gương giữa nhìn qua kính sau: trần xe, hai cột C, bệ kính sau và tựa đầu ghế sau */
     c.save();c.beginPath();c.roundRect(x+3,y+3,w-6,h-6,5);c.clip();
     c.fillStyle='#1b2026';c.fillRect(x,y,w,h*.17);
@@ -1467,36 +1472,213 @@ function drawCabin(t){
   const ex=s.x+co*eyeX-si*eyeY,ey=s.y+si*eyeX+co*eyeY;
   const pw=BASE_PITCH-.13*b+look.pitch*Math.cos(look.yaw);
   const wk=mkCam(ex,ey,eyeZ,s.h+look.yaw,pw,F,cx,cy);
-  scene3D(c,wk,w,h,240,t,true);
   // Nội thất đi theo đầu người lái
   const ki=mkCam(eyeX,eyeY,eyeZ,look.yaw,BASE_PITCH-.13*b,F,cx,cy);
-  /* Bật hỗ trợ thì capô và táp-lô hơi trong, nhìn xuyên thấy vạch sơn ngay trước đầu xe cùng hình chiếu thân xe */
-  for(const o of CABIN)fillPoly(c,ki,o.p,o.col);
-  if(opt.path&&Math.abs(look.yaw)<1)drawFootprint(c,ki,wk);
-  drawCluster(c,ki,t);
-  if(lesson&&lesson.exam&&exam)drawExamBox(c,ki,t);
-  drawCabinWheel(c,ki);
-  // Gương: ảnh phía sau được lật như gương thật
+  // Gương: vị trí và hướng nhìn, ảnh được lật như gương thật
+  const mirs=[];
   if(Math.abs(look.yaw)<.9||look.side){
     const lessonEl=$('lesson');
     const topY=w<720?lessonEl.offsetTop+lessonEl.offsetHeight+8:12;
     const rw=Math.min(w*.26,330),rh=Math.max(38,rw*.25);
-    mirTick=(mirTick+1)%3;
-    if(Math.abs(look.yaw)<.9)drawMirror(c,'rear',w<720?w-rw-10:(w-rw)/2,topY,rw,rh,ex,ey,s.h+Math.PI,t,0,0);
+    if(Math.abs(look.yaw)<.9)mirs.push({name:'rear',x:w<720?w-rw-10:(w-rw)/2,y:topY,w:rw,h:rh,px:ex,py:ey,yaw:s.h+Math.PI,side:0,turn:0});
     const sw=Math.min(w*.16,172),sh=sw*.62;
-    const lb=w>=720?$('lesson').offsetTop+$('lesson').offsetHeight+8:0;
+    const lb=w>=720?lessonEl.offsetTop+lessonEl.offsetHeight+8:0;
     const mx=(sg)=>[s.x+co*2-si*sg*1,s.y+si*2+co*sg*1];
-    const[lx,ly]=mx(-1),[rx,ry]=mx(1);
     /* Gương hai bên nằm đúng chỗ gắn trên cửa xe; ra ngoài khung hình thì nép vào mép màn hình */
-    for(const[sg,name,px,py,turn]of[[-1,'left',lx,ly,1],[1,'right',rx,ry,2]]){
+    for(const[sg,name,turn]of[[-1,'left',1],[1,'right',2]]){
       const P=scrPt(ki,[1.95,sg*1.02,1.0]);
       if(!P||(look.side&&(P[0]<-sw/2||P[0]>w+sw/2)))continue;
-      let mxp=P[0]-sw/2,myp=P[1]-sh/2;
-      mxp=clamp(mxp,10,w-sw-10);myp=clamp(Math.max(myp,lb,topY+rh+6),0,h-sh-8);
-      drawMirror(c,name,mxp,myp,sw,sh,px,py,s.h+Math.PI-sg*.2,t,sg,turn);
+      const[px,py]=mx(sg);
+      mirs.push({name,x:clamp(P[0]-sw/2,10,w-sw-10),y:clamp(Math.max(P[1]-sh/2,lb,topY+rh+6),0,h-sh-8),w:sw,h:sh,px,py,yaw:s.h+Math.PI-sg*.2,side:sg,turn});
     }
   }
+  /* Có WebGL thì cảnh, nội thất và gương do card đồ hoạ vẽ; canvas 2D phía trên chỉ còn vẽ đồng hồ, vô lăng và viền gương */
+  const gl=use3D();
+  if(gl){render3D(w,h,wk,ki,mirs,t);c.clearRect(0,0,w,h)}
+  else{scene3D(c,wk,w,h,240,t,true);for(const o of CABIN)fillPoly(c,ki,o.p,o.col)}
+  if(opt.path&&Math.abs(look.yaw)<1)drawFootprint(c,ki,wk);
+  drawCluster(c,ki,t);
+  if(lesson&&lesson.exam&&exam)drawExamBox(c,ki,t);
+  drawCabinWheel(c,ki);
+  mirTick=(mirTick+1)%3;
+  for(const m of mirs){
+    if(gl){c.beginPath();c.roundRect(m.x,m.y,m.w,m.h,m.side?9:7);c.roundRect(m.x+3,m.y+3,m.w-6,m.h-6,m.side?7:5);c.fillStyle='#0d1014';c.fill('evenodd');mirrorDecor(c,m.x,m.y,m.w,m.h,m.side)}
+    else drawMirror(c,m.name,m.x,m.y,m.w,m.h,m.px,m.py,m.yaw,t,m.side,m.turn);
+  }
 }
+
+/* ---------- Khoang lái 3D bằng WebGL ---------- */
+/* Cảnh nhìn từ khoang lái do card đồ hoạ vẽ qua three.js. Thư viện chỉ được tải khi vào khoang lái lần đầu,
+   trong lúc chờ hoặc khi máy không có WebGL thì vẫn dùng cách vẽ canvas 2D ở trên.
+   Toạ độ sân (x đông, y nam, z lên) đổi sang three.js là (x, z, y): trục y của three.js hướng lên. */
+const G3D={T:null,state:'idle',r:null,cv:null,worlds:{},iscene:null,wcam:null,icam:null,mcam:null,w:0,h:0,tv:null};
+function use3D(){
+  if(G3D.state==='ready')return true;
+  if(G3D.state==='idle'){
+    G3D.state='loading';
+    import('./vendor/three-lite.min.js').then(T=>{G3D.T=T;try{init3D();G3D.state='ready'}catch(e){G3D.state='off'}}).catch(()=>{G3D.state='off'});
+  }
+  return false;
+}
+function init3D(){
+  const T=G3D.T,cv=document.createElement('canvas');
+  cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:none';
+  $('world').before(cv);
+  const r=new T.WebGLRenderer({canvas:cv,antialias:(window.devicePixelRatio||1)<2,powerPreference:'high-performance'});
+  r.autoClear=false;r.outputColorSpace=T.SRGBColorSpace;r.setClearColor(0x47603a);
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G3D.state='off';cv.style.display='none'});
+  Object.assign(G3D,{r,cv,wcam:new T.PerspectiveCamera(),icam:new T.PerspectiveCamera(),mcam:new T.PerspectiveCamera(),tv:new T.Vector3()});
+  G3D.iscene=buildInterior3D();
+}
+/* Đặt camera three.js trùng khớp camera k của cách vẽ 2D (cùng tiêu cự, cùng tâm ảnh lệch), để đồng hồ và vô lăng vẽ đè lên vẫn đúng chỗ */
+function setCam3D(c,k,W,H,n,f,flip){
+  c.position.set(k.x,k.z,k.y);
+  const cp=Math.cos(k.pitch);G3D.tv.set(k.x+Math.cos(k.yaw)*cp,k.z+Math.sin(k.pitch),k.y+Math.sin(k.yaw)*cp);c.lookAt(G3D.tv);
+  const l=-k.cx/k.F*n,rt=(W-k.cx)/k.F*n,tp=k.cy/k.F*n,bt=-(H-k.cy)/k.F*n;
+  c.projectionMatrix.makePerspective(flip?rt:l,flip?l:rt,tp,bt,n,f);c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+  c.updateMatrixWorld();
+}
+/* Đa giác phẳng (lồi hoặc hình sao quanh đỉnh đầu) thành tam giác; S là số mét của một ô texture */
+function polyGeo3D(polys,S){
+  const T=G3D.T;let n=0;for(const o of polys)n+=Math.max(0,o.p.length-2);
+  const pos=new Float32Array(n*9),uv=S?new Float32Array(n*6):null;let k=0,u=0;
+  for(const o of polys){const p=o.p;for(let i=1;i<p.length-1;i++)for(const q of[p[0],p[i],p[i+1]]){pos[k++]=q[0];pos[k++]=q[2]||0;pos[k++]=q[1];if(uv){uv[u++]=q[0]/S;uv[u++]=q[1]/S}}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));if(uv)g.setAttribute('uv',new T.BufferAttribute(uv,2));return g;
+}
+function colMat3D(col,extra){
+  const T=G3D.T,m=new T.MeshBasicMaterial(Object.assign({color:col.slice(0,7),side:T.DoubleSide,depthWrite:false},extra));
+  if(col.length===9){m.transparent=true;m.opacity=parseInt(col.slice(7),16)/255}return m;
+}
+function tex3D(src){const T=G3D.T,x=new T.CanvasTexture(src);x.colorSpace=T.SRGBColorSpace;x.wrapS=x.wrapT=T.RepeatWrapping;x.anisotropy=Math.min(8,G3D.r.capabilities.getMaxAnisotropy());return x}
+function canvas3D(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return c}
+function sprite3D(canvas,sx,sy){const T=G3D.T,x=new T.CanvasTexture(canvas);x.colorSpace=T.SRGBColorSpace;const s=new T.Sprite(new T.SpriteMaterial({map:x,depthWrite:false}));s.scale.set(sx,sy,1);s.renderOrder=60;return s}
+/* Mặt đất vẽ lần lượt từng lớp như cách vẽ 2D: không ghi chiều sâu nên lớp sau đè lớp trước, cây và nhà vẫn che khuất đúng */
+function buildWorld3D(){
+  const T=G3D.T,sc=new T.Scene(),D2=Math.PI/180;
+  sc.add(new T.HemisphereLight(0xf2f6ff,0x5d6b48,2.1));
+  const sun=new T.DirectionalLight(0xfff4e0,1.7);sun.position.set(-50,90,-35);sc.add(sun);
+  /* Bầu trời và dãy đồi xa đi theo camera */
+  const sky=new T.Group();sky.renderOrder=-10;
+  {const N=96,R=900,pos=[],col=[],c0=new T.Color('#d9e8ee'),c1=new T.Color('#7fb2dc'),cc=new T.Color();
+    const ring=(a,e)=>[R*Math.cos(e)*Math.cos(a),R*Math.sin(e),R*Math.cos(e)*Math.sin(a)];
+    const E=[-.2,0,.15,.45,1.2];
+    for(let j=0;j<E.length-1;j++)for(let i=0;i<N;i++){const a0=i/N*2*Math.PI,a1=(i+1)/N*2*Math.PI;
+      for(const[a,e]of[[a0,E[j]],[a1,E[j]],[a1,E[j+1]],[a0,E[j]],[a1,E[j+1]],[a0,E[j+1]]]){pos.push(...ring(a,e));cc.copy(c0).lerp(c1,clamp(e/.6,0,1));col.push(cc.r,cc.g,cc.b)}}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));
+    const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,depthWrite:false,depthTest:false}));m.renderOrder=-10;sky.add(m)}
+  {const N=240,R=800,pos=[];
+    for(let i=0;i<N;i++){const A=[i/N*2*Math.PI,(i+1)/N*2*Math.PI].map(a=>[R*Math.cos(a),R*(.018+.009*Math.sin(a*3)+.006*Math.sin(a*7+1)+.004*Math.sin(a*13+2)),R*Math.sin(a)]);
+      pos.push(A[0][0],-3,A[0][2],A[1][0],-3,A[1][2],A[1][0],A[1][1],A[1][2],A[0][0],-3,A[0][2],A[1][0],A[1][1],A[1][2],A[0][0],A[0][1],A[0][2])}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    const m=new T.Mesh(g,new T.MeshBasicMaterial({color:'#7d9a8c',side:T.DoubleSide,depthWrite:false,depthTest:false}));m.renderOrder=-9;sky.add(m)}
+  sc.add(sky);
+  let order=0;const ground=(geo,mat)=>{const m=new T.Mesh(geo,mat);m.renderOrder=order++;sc.add(m);return m};
+  /* Nền cỏ ngoài tường rào, cỏ trong sân có hạt để cảm nhận tốc độ, rồi tới các lớp mặt đường và vạch sơn */
+  ground(polyGeo3D([{p:gRect(-1400,-1400,1400,1400)}]),colMat3D('#47603a'));
+  ground(polyGeo3D([{p:gRect(-WALL.x,-WALL.y,WALL.x,WALL.y)}],PAT.grass.metres),new T.MeshBasicMaterial({map:tex3D(PAT.grass.src),side:T.DoubleSide,depthWrite:false}));
+  const roadTex=tex3D(PAT.road.src);
+  for(const[col,polys]of G3){
+    if(col==='#3b4045')ground(polyGeo3D(polys,PAT.road.metres),new T.MeshBasicMaterial({map:roadTex,side:T.DoubleSide,depthWrite:false}));
+    else ground(polyGeo3D(polys),colMat3D(col));
+  }
+  /* Ô sáng của bài và chuồng đang tập, vạch dự đoán */
+  const flat=new T.PlaneGeometry(1,1);flat.rotateX(-Math.PI/2);
+  const zone=ground(flat,colMat3D('#ffb53d',{transparent:true}));zone.renderOrder=40;
+  const bay=ground(flat,colMat3D('#ffb53d',{transparent:true}));bay.renderOrder=40;
+  const pathGeo=new T.BufferGeometry();pathGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(3*6*2400),3));
+  const path=ground(pathGeo,colMat3D('#8df0a2'));path.renderOrder=41;path.frustumCulled=false;
+  /* Tường rào */
+  const wallMat=new T.MeshLambertMaterial({color:'#b6bcc0'});
+  for(const[x,z,w,d]of[[0,-WALL.y,WALL.x*2,.15],[0,WALL.y,WALL.x*2,.15],[-WALL.x,0,.15,WALL.y*2],[WALL.x,0,.15,WALL.y*2]]){const m=new T.Mesh(new T.BoxGeometry(w,1.8,d),wallMat);m.position.set(x,.9,z);m.renderOrder=100;sc.add(m)}
+  /* Cây: thân trụ và tán nhiều mặt */
+  const trunkG=new T.CylinderGeometry(.13,.18,2.4,7),crownG=new T.IcosahedronGeometry(1,1);
+  const trunkM=new T.MeshLambertMaterial({color:'#4a3a2a'}),crownM=new T.MeshLambertMaterial({color:'#4c7a3a',flatShading:true}),crownM2=new T.MeshLambertMaterial({color:'#5d9046',flatShading:true});
+  for(const[a,b,r]of TREES){
+    const tr=new T.Mesh(trunkG,trunkM);tr.position.set(a,1.2,b);tr.renderOrder=100;sc.add(tr);
+    const c1=new T.Mesh(crownG,crownM);c1.scale.set(r,r*.92,r);c1.position.set(a,2+r*.85,b);c1.renderOrder=100;sc.add(c1);
+    const c2=new T.Mesh(crownG,crownM2);c2.scale.setScalar(r*.55);c2.position.set(a-r*.25,2+r*1.35,b-r*.25);c2.renderOrder=100;sc.add(c2);
+  }
+  /* Nhà trường lái: mặt phía bắc có cửa sổ và biển tên */
+  for(const[a,b,w,h]of BLDS){
+    const H=5,face=canvas3D(512,Math.round(512*H/w),(x,cw,ch)=>{const k=cw/w;x.fillStyle='#c4ab92';x.fillRect(0,0,cw,ch);x.fillStyle='#3d5364';
+      for(let X=2;X<w-2;X+=5)x.fillRect((w-X-3)*k,(H-3.2)*k,3*k,2*k);
+      x.fillStyle='#7a2f1e';x.font=`700 ${Math.round(.95*k)}px "Chakra Petch","Segoe UI",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('TRƯỜNG LÁI',cw/2,(H-4.2)*k)});
+    const side=new T.MeshLambertMaterial({color:"#a98f78"}),front=new T.MeshLambertMaterial({map:tex3D(face)});
+    const m=new T.Mesh(new T.BoxGeometry(w,H,h),[side,side,new T.MeshLambertMaterial({color:'#b5543c'}),side,new T.MeshLambertMaterial({color:'#b39a83'}),front]);
+    m.position.set(a+w/2,H/2,b+h/2);m.renderOrder=100;sc.add(m);
+  }
+  /* Biển số bài, biển dốc và đèn tín hiệu */
+  const signs=curMap==='yard'?[[73,-65.5,'10%']]:EX_SIGNS;
+  const poleG=new T.CylinderGeometry(.05,.05,2.5,6),poleM=new T.MeshLambertMaterial({color:'#8d99a4'});
+  for(const[x,y,txt]of signs){
+    const pole=new T.Mesh(poleG,poleM);pole.position.set(x,1.25,y);pole.renderOrder=100;sc.add(pole);
+    const sp=sprite3D(canvas3D(128,128,(c,w,h)=>{c.fillStyle='#ffd23c';c.strokeStyle='#c8201a';c.lineWidth=12;c.lineJoin='round';c.beginPath();c.moveTo(64,10);c.lineTo(120,108);c.lineTo(8,108);c.closePath();c.fill();c.stroke();
+      c.fillStyle='#111';c.font=`700 ${txt.length>2?34:44}px "Chakra Petch",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(txt,64,76)}),1.35,1.35);
+    sp.position.set(x,2.75,y);sc.add(sp);
+  }
+  let light=null;
+  if(curMap==='exam'){
+    const pole=new T.Mesh(poleG,new T.MeshLambertMaterial({color:'#39424a'}));pole.position.set(LIGHT_POS[0],1.25,LIGHT_POS[1]);pole.renderOrder=100;sc.add(pole);
+    const lc=document.createElement('canvas');lc.width=96;lc.height=256;
+    light=sprite3D(lc,.62,1.65);light.position.set(LIGHT_POS[0],2.85,LIGHT_POS[1]);light.userData={c:lc,key:''};sc.add(light);
+  }
+  const mk=()=>{const s=sprite3D(canvas3D(64,64,c=>{c.fillStyle='#ffb53d';c.strokeStyle='#241700';c.lineWidth=4;c.beginPath();c.moveTo(6,8);c.lineTo(58,8);c.lineTo(32,52);c.closePath();c.fill();c.stroke()}),1.1,1.1);sc.add(s);return s};
+  return{sc,sky,zone,bay,path,pathGeo,light,zoneMk:mk(),bayMk:mk(),cones:null,coneMeshes:[]};
+}
+/* Nội thất: cùng các mặt phẳng với cách vẽ 2D, có chiều sâu nên tự che khuất đúng */
+function buildInterior3D(){
+  const T=G3D.T,sc=new T.Scene(),pos=[],col=[],c=new T.Color();
+  for(const o of CABIN){c.set(o.col);const p=o.p;for(let i=1;i<p.length-1;i++)for(const q of[p[0],p[i],p[i+1]]){pos.push(q[0],q[2],q[1]);col.push(c.r,c.g,c.b)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));
+  sc.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})));
+  return sc;
+}
+function drawLight3D(L){
+  const u=L.userData,lt=exam?exam.light:'green',left=exam&&lt==='red'&&exam.lightLeft>0?Math.ceil(exam.lightLeft):0,key=lt+left;
+  if(key===u.key)return;u.key=key;
+  const c=u.c.getContext('2d');c.clearRect(0,0,96,256);c.fillStyle='#14181c';c.fillRect(14,0,68,194);
+  [['red','#ff3b2f'],['yellow','#ffc21a'],['green','#35d35f']].forEach(([n,cl],i)=>{c.fillStyle=lt===n?cl:'#2b3035';c.beginPath();c.arc(48,32+i*65,24,0,7);c.fill()});
+  if(left){c.fillStyle='#0b0d0f';c.fillRect(8,200,80,54);c.fillStyle='#ff3b2f';c.font='700 44px "Chakra Petch",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(left).padStart(2,'0'),48,228)}
+  L.material.map.needsUpdate=true;
+}
+function update3D(W,t){
+  const T=G3D.T,pulse=.5+.5*Math.sin(t/300),bob=Math.sin(t/300)*.3;
+  if(W.cones!==cones){for(const m of W.coneMeshes)W.sc.remove(m);W.coneMeshes=[];W.cones=cones;
+    const g=new T.ConeGeometry(.2,.72,10);g.translate(0,.36,0);
+    for(const k of cones){const m=new T.Mesh(g,new T.MeshLambertMaterial({color:'#ff7a1a'}));m.renderOrder=100;W.sc.add(m);W.coneMeshes.push(m)}}
+  cones.forEach((k,i)=>{const m=W.coneMeshes[i];m.position.set(k.x,0,k.y);m.material.color.set(k.hit?'#8d4a24':'#ff7a1a')});
+  const z=lesson&&!finished&&lesson.zone;
+  W.zone.visible=W.zoneMk.visible=!!z;
+  if(z){W.zone.position.set(z.x,0,z.y);W.zone.scale.set(z.w,1,z.h);W.zone.material.opacity=.22+pulse*.25;W.zoneMk.position.set(z.x,3.2+bob,z.y)}
+  const bayOn=curMap==='yard'&&lesson&&lesson.bay&&!finished;
+  W.bay.visible=W.bayMk.visible=!!bayOn;
+  if(bayOn){W.bay.position.set((BAY.x0+BAY.x1)/2,0,(BAY.y0+BAY.y1)/2);W.bay.scale.set(BAY.x1-BAY.x0,1,BAY.y1-BAY.y0);W.bay.material.opacity=.14+pulse*.18;W.bayMk.position.set(-50,3.2+bob,7)}
+  const on=opt.path&&(s.engine||s.v!==0);W.path.visible=on;
+  if(on){const{L,R,rev}=pathPoints(),a=W.pathGeo.attributes.position,A=a.array;let k=0;
+    for(const P of[L,R])for(const q of pathDashes(P)){if(k+18>A.length)break;for(const v of[q[0],q[1],q[2],q[0],q[2],q[3]]){A[k++]=v[0];A[k++]=.01;A[k++]=v[1]}}
+    W.pathGeo.setDrawRange(0,k/3);a.needsUpdate=true;W.path.material.color.set(rev?'#ff9d2e':'#8df0a2')}
+  if(W.light)drawLight3D(W.light);
+}
+function render3D(w,h,wk,ki,mirs,t){
+  const r=G3D.r,key=curMap;
+  let W=G3D.worlds[key];if(!W)W=G3D.worlds[key]=buildWorld3D();
+  G3D.cv.style.display='block';
+  const d=dpr();if(r.getPixelRatio()!==d)r.setPixelRatio(d);
+  if(G3D.w!==w||G3D.h!==h){r.setSize(w,h,false);G3D.w=w;G3D.h=h}
+  update3D(W,t);
+  r.setScissorTest(false);r.setViewport(0,0,w,h);r.clear();
+  setCam3D(G3D.wcam,wk,w,h,.3,1600,false);W.sky.position.copy(G3D.wcam.position);r.render(W.sc,G3D.wcam);
+  r.clearDepth();setCam3D(G3D.icam,ki,w,h,.02,20,false);r.render(G3D.iscene,G3D.icam);
+  /* Gương: vẽ lại cảnh vào từng ô nhỏ bằng camera nhìn ra sau, ảnh lật trái phải */
+  if(mirs.length){
+    r.setScissorTest(true);W.path.visible=W.zoneMk.visible=W.bayMk.visible=false;
+    for(const m of mirs){const x=m.x+3,y=m.y+3,mw=m.w-6,mh=m.h-6,gy=h-y-mh;
+      r.setViewport(x,gy,mw,mh);r.setScissor(x,gy,mw,mh);r.clear();
+      setCam3D(G3D.mcam,mkCam(m.px,m.py,EYE.z,m.yaw,0,m.w*.9,mw/2,mh*.5),mw,mh,.3,1600,true);W.sky.position.copy(G3D.mcam.position);r.render(W.sc,G3D.mcam)}
+    r.setScissorTest(false);
+  }
+}
+function hide3D(){if(G3D.cv&&G3D.cv.style.display!=='none')G3D.cv.style.display='none'}
 
 /* ---------- Thi sa hình hạng B ---------- */
 /* Điểm trừ và danh mục bài theo Thông tư 12/2025/TT-BCA, Phụ lục sát hạch lái xe trong hình hạng B (18 phút, 100 điểm, đạt từ 80).
