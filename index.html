@@ -512,7 +512,30 @@ const DASHES=[[-96,0,-8,0],[8,0,96,0],[0,-56,0,-8],[0,8,0,56],[-96,-60,-8,-60],[
 const BAY={x0:-51.9,x1:-48.1,y0:4,y1:10.6};
 let TREES=[[-70,-30,4],[-40,-40,3.4],[-22,-22,3],[-78,-14,2.8],[60,-25,4],[30,-38,3.2],[80,-40,2.8],[-70,30,3.6],[-30,32,4],[-84,44,3],[22,44,3],[84,42,3.6],[-118,-70,4],[118,75,4],[-118,76,3.6],[118,-76,4]];
 let BLDS=[[32,16,34,20]];
-const YARD={WALL,TREES,BLDS,hill:{...HILL}};
+const YARD={WALL,TREES,BLDS,hill:{...HILL},
+  /* Chỗ để trống không trồng cây: bãi xe trước nhà trường lái, biển dốc */
+  keep:[[33,3,47,15],[70,-68,76,-63]]};
+function rng(seed){let x=seed;return()=>(x=(x*16807)%2147483647)/2147483647}
+/* Khoảng cách từ một điểm tới mép đường gần nhất của bản đồ, âm là đang ở trên đường */
+function roadGap(key,x,y){
+  if(key==='exam')return examOutside(x,y);
+  let d=99;for(const r of ROADS)d=Math.min(d,segDist(x,y,r)-RW/2);
+  return Math.min(d,Math.max(BAY.x0-x,x-BAY.x1,BAY.y0-y,y-BAY.y1));
+}
+/* Trồng thêm cây theo lưới có xê dịch ngẫu nhiên (cố định theo hạt giống): dày dọc tường rào, thưa trong sân, cách mép đường ít nhất 3,5 m */
+function growTrees(d,key){
+  const r=rng(key==='exam'?7:3),W=d.WALL,keep=d.keep||[];
+  for(let x=-W.x+3;x<=W.x-3;x+=8)for(let y=-W.y+3;y<=W.y-3;y+=8){
+    const px=x+(r()-.5)*5,py=y+(r()-.5)*5,rad=2.4+r()*1.4,edge=Math.min(W.x-Math.abs(px),W.y-Math.abs(py)),lot=r();
+    if(edge<2.5+rad*.4||lot>(edge<16?.65:.12))continue;
+    if(roadGap(key,px,py)<rad*.5+3.5)continue;
+    if(d.BLDS.some(([a,b,w,h])=>px>a-rad-2&&px<a+w+rad+2&&py>b-rad-2&&py<b+h+rad+2))continue;
+    if(keep.some(([a,b,c,e])=>px>a-rad&&px<c+rad&&py>b-rad&&py<e+rad))continue;
+    if(d.TREES.some(([a,b,q])=>Math.hypot(a-px,b-py)<q+rad+1.5))continue;
+    d.TREES.push([+px.toFixed(1),+py.toFixed(1),+rad.toFixed(1)]);
+  }
+}
+growTrees(YARD,'yard');
 function initCones(){return[[BAY.x0,BAY.y0],[BAY.x1,BAY.y0],[BAY.x0,BAY.y1],[BAY.x1,BAY.y1],[BAY.x0,(BAY.y0+BAY.y1)/2],[BAY.x1,(BAY.y0+BAY.y1)/2]].map(([x,y])=>({x,y,vx:0,vy:0,hit:false}))}
 function segDist(px,py,[ax,ay,bx,by]){const dx=bx-ax,dy=by-ay,t=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy),0,1);return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
 function isOnRoad(x,y){if(curMap==='exam')return examOutside(x,y)<=.3;for(const r of ROADS)if(segDist(x,y,r)<=RW/2+.3)return true;
@@ -604,7 +627,7 @@ const $=id=>document.getElementById(id);
 const s=newCar(),inp=newInput();
 let exam=null,cones=initCones(),lesson=null,stepIdx=0,mem={},stats={stalls:0,cones:0},stepHold=0,finished=false;
 /* fovK: tiêu cự so với bề rộng màn hình; .40 là góc nhìn ngang khoảng 100 độ */
-const opt={heading:true,path:true,sound:true,view:'top',fovK:.4};
+const opt={heading:true,path:true,sound:true,view:'top',fovK:.4,chaseD:8};
 let doneSet=new Set();
 try{doneSet=new Set(JSON.parse(localStorage.getItem('sts-done')||'[]'))}catch(e){}
 try{const c=JSON.parse(localStorage.getItem('sts-opt')||'null');if(c)Object.assign(opt,c)}catch(e){}
@@ -823,29 +846,30 @@ function openMenu(){
 $('lessonName').onclick=openMenu;
 $('menuClose').onclick=()=>{$('menu').hidden=true};
 $('menu').addEventListener('click',e=>{if(e.target===$('menu'))$('menu').hidden=true});
-function toggleView(){opt.view=opt.view==='cab'?'top':'cab';look.back=false;look.side=0;look.drag=0;syncOpts();saveLocal()}
+/* Ba góc nhìn lần lượt: từ trên (2D), khoang lái, từ ngoài xe (3D). Máy không có WebGL thì bỏ qua góc từ ngoài xe. */
+function toggleView(){const nx={top:'cab',cab:'chase',chase:'top'};opt.view=nx[opt.view]||'top';if(opt.view==='chase'&&G3D.state==='off')opt.view='top';look.back=false;look.side=0;look.drag=0;look.yaw=0;syncOpts();saveLocal()}
 $('optView').onclick=e=>{toggleView();e.currentTarget.blur()};
 { /* Nhìn sau và kéo để nhìn quanh trong khoang lái */
   const b=$('btnLook');
   b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);look.back=true;e.preventDefault()});
   const off=()=>{look.back=false};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);
   const w=$('world');let px=null;
-  w.addEventListener('pointerdown',e=>{if(opt.view!=='cab')return;w.setPointerCapture(e.pointerId);px=e.clientX});
-  w.addEventListener('pointermove',e=>{if(px==null)return;look.drag=clamp(look.drag-(e.clientX-px)*.005,-1.9,1.9);px=e.clientX});
+  w.addEventListener('pointerdown',e=>{if(opt.view==='top')return;w.setPointerCapture(e.pointerId);px=e.clientX});
+  w.addEventListener('pointermove',e=>{if(px==null)return;const m=opt.view==='chase'?Math.PI:1.9;look.drag=clamp(look.drag-(e.clientX-px)*.005,-m,m);px=e.clientX});
   const end=()=>{px=null;look.drag=0};w.addEventListener('pointerup',end);w.addEventListener('pointercancel',end);
 }
 function syncOpts(){
-  const cab=opt.view==='cab';
-  $('optView').firstChild.textContent=cab?'Về nhìn từ trên ':'Vào khoang lái ';
-  $('optCam').hidden=cab;$('btnLook').hidden=!cab;$('optFov').hidden=!cab;
+  const cab=opt.view==='cab',top=opt.view==='top';
+  $('optView').firstChild.textContent={top:'Vào khoang lái ',cab:'Nhìn từ ngoài xe ',chase:'Về nhìn từ trên '}[opt.view]||'Vào khoang lái ';
+  $('optCam').hidden=!top;$('btnLook').hidden=!cab;$('optFov').hidden=!cab;
   {const f=FOVS.reduce((a,b)=>Math.abs(b[0]-opt.fovK)<Math.abs(a[0]-opt.fovK)?b:a);$('optFov').textContent='Tầm nhìn '+f[1]}
-  $('mini').classList.toggle('pip',cab);$('world').classList.toggle('cab',cab);
+  $('mini').classList.toggle('pip',!top);$('world').classList.toggle('cab',!top);
   $('optCam').textContent=opt.heading?'Xe luôn hướng lên':'Bản đồ cố định';
   $('optPath').setAttribute('aria-pressed',opt.path);$('optSnd').setAttribute('aria-pressed',opt.sound);
 }
 $('optFov').onclick=e=>{const i=FOVS.findIndex(f=>Math.abs(f[0]-opt.fovK)<.03);opt.fovK=FOVS[(i+1)%FOVS.length][0];syncOpts();saveLocal();e.currentTarget.blur()};
 /* Lăn chuột trong khoang lái để thu hẹp hoặc mở rộng tầm nhìn */
-$('world').addEventListener('wheel',e=>{if(opt.view!=='cab')return;e.preventDefault();opt.fovK=clamp(opt.fovK*(e.deltaY>0?.94:1.06),.32,.75);syncOpts();clearTimeout(syncOpts.t);syncOpts.t=setTimeout(saveLocal,400)},{passive:false});
+$('world').addEventListener('wheel',e=>{if(opt.view==='top')return;e.preventDefault();if(opt.view==='chase')opt.chaseD=clamp(opt.chaseD*(e.deltaY>0?1.08:.93),4.5,18);else opt.fovK=clamp(opt.fovK*(e.deltaY>0?.94:1.06),.32,.75);syncOpts();clearTimeout(syncOpts.t);syncOpts.t=setTimeout(saveLocal,400)},{passive:false});
 $('optCam').onclick=e=>{opt.heading=!opt.heading;syncOpts();saveLocal();e.currentTarget.blur()};
 $('optPath').onclick=e=>{opt.path=!opt.path;syncOpts();saveLocal();e.currentTarget.blur()};
 $('optSnd').onclick=e=>{opt.sound=!opt.sound;snd.init();syncOpts();saveLocal();e.currentTarget.blur()};
@@ -1053,7 +1077,7 @@ function drawOutside(c){c.fillStyle=PAT.out;c.fillRect(-WALL.x-200,-WALL.y-200,W
 function drawMini(t){
   const m=$('mini');if(!m.offsetParent)return;
   const fm=fit(m);
-  if(opt.view==='cab'){ /* Ô nhìn từ trên, bám sát xe, để căn vị trí khi lùi và rẽ */
+  if(opt.view!=='top'){ /* Ô nhìn từ trên, bám sát xe, để căn vị trí khi lùi và rẽ */
     if(mirTick%2)return;
     const c=m.getContext('2d');c.setTransform(1,0,0,1,0,0);c.fillStyle='#47603a';c.fillRect(0,0,m.width,m.height);
     c.save();c.translate(m.width/2,m.height*.55);c.scale(fm.d*5.2,fm.d*5.2);
@@ -1529,6 +1553,7 @@ function init3D(){
   r.autoClear=false;r.outputColorSpace=T.SRGBColorSpace;r.setClearColor(0x47603a);
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G3D.state='off';cv.style.display='none'});
   Object.assign(G3D,{r,cv,wcam:new T.PerspectiveCamera(),icam:new T.PerspectiveCamera(),mcam:new T.PerspectiveCamera(),tv:new T.Vector3()});
+  G3D.wcam.layers.enable(1);
   G3D.iscene=buildInterior3D();
 }
 /* Độ cao mặt dốc: cộng dồn độ dốc slopeX theo trục x trong dải dốc của bản đồ đang dùng */
@@ -1605,6 +1630,90 @@ function curbRuns3D(){
   return out;
 }
 function shadowTex3D(){return G3D.shTex||(G3D.shTex=new G3D.T.CanvasTexture(canvas3D(64,64,(c)=>{const g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(0,0,0,.42)');g.addColorStop(.6,'rgba(0,0,0,.25)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,64,64)})))}
+/* Khối lặp lại vẽ hàng loạt: set(dummy, phần tử, chỉ số) đặt vị trí, cỡ, hướng và có thể trả về màu riêng */
+function inst3D(geo,mat,list,set){
+  const T=G3D.T,m=new T.InstancedMesh(geo,mat,list.length),d=new T.Object3D();
+  list.forEach((it,i)=>{d.position.set(0,0,0);d.rotation.set(0,0,0);d.scale.set(1,1,1);const col=set(d,it,i);d.updateMatrix();m.setMatrixAt(i,d.matrix);if(col)m.setColorAt(i,col)});
+  m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.renderOrder=100;return m;
+}
+/* Cảnh ngoài tường rào: rừng cây, nhà dân, mây. Chỉ camera chính thấy (lớp 1), gương không vẽ để đỡ tốn. */
+function sceneryOutside3D(sc){
+  const T=G3D.T,r=rng(curMap==='exam'?21:5),W=WALL,tone=new T.Color(),out=(x,y,m)=>Math.abs(x)>W.x+m||Math.abs(y)>W.y+m;
+  const forest=[];for(let i=0;i<900&&forest.length<320;i++){const x=(r()*2-1)*(W.x+60),y=(r()*2-1)*(W.y+60);if(out(x,y,4))forest.push([x,y,2.6+r()*2.4])}
+  const houses=[];for(let i=0;i<1400&&houses.length<170;i++){const x=(r()*2-1)*(W.x+190),y=(r()*2-1)*(W.y+190);if(out(x,y,66)&&!houses.some(h=>Math.abs(h[0]-x)<14&&Math.abs(h[1]-y)<14))houses.push([x,y,7+r()*7,6+r()*6,3.5+r()*9,r()])}
+  const cl=[];for(let i=0;i<16;i++){const a=r()*Math.PI*2,R=260+r()*260,cx=Math.cos(a)*R,cy=Math.sin(a)*R,h=70+r()*60;for(let j=0;j<4;j++)cl.push([cx+(r()-.5)*40,h+(r()-.5)*8,cy+(r()-.5)*25,14+r()*12])}
+  const crownG=new T.IcosahedronGeometry(1,1),GC=['#3f6b33','#4a7838','#557f40','#365e2c'],HC=['#e8dcc4','#d9c8a8','#f0e6d2','#cbbba0','#e6d6b8','#bfc7cc'],RC=['#b5543c','#9c4a37','#c06a46','#6d7b86'];
+  const objs=[
+    inst3D(new T.CylinderGeometry(.16,.22,2.6,6),new T.MeshLambertMaterial({color:'#4a3a2a'}),forest,(d,[x,y])=>{d.position.set(x,1.3,y)}),
+    inst3D(crownG,new T.MeshLambertMaterial({color:'#ffffff',flatShading:true}),forest,(d,[x,y,s],i)=>{d.position.set(x,2.2+s*.85,y);d.scale.set(s,s*1.05,s);d.rotation.y=i;return tone.set(GC[i%4])}),
+    inst3D(new T.BoxGeometry(1,1,1),new T.MeshLambertMaterial({color:'#ffffff'}),houses,(d,[x,y,w,dd,h,k])=>{d.position.set(x,h/2,y);d.scale.set(w,h,dd);return tone.set(HC[Math.floor(k*6)])}),
+    inst3D(new T.ConeGeometry(.7071,1,4,1).rotateY(Math.PI/4),new T.MeshLambertMaterial({color:'#ffffff',flatShading:true}),houses,(d,[x,y,w,dd,h,k])=>{d.position.set(x,h+1.2,y);d.scale.set(w*1.05,2.4,dd*1.05);return tone.set(RC[Math.floor(k*37)%4])}),
+  ];
+  const cloud=inst3D(new T.IcosahedronGeometry(1,1),new T.MeshLambertMaterial({color:'#ffffff',emissive:'#9fb3c2',flatShading:true,fog:false}),cl,(d,[x,y,z,s])=>{d.position.set(x,y,z);d.scale.set(s,s*.45,s*.8)});
+  for(const o of[...objs,cloud]){o.layers.set(1);sc.add(o)}
+}
+/* Trong sân: cột đèn chiếu sáng dọc đường, mái che chỗ thí sinh chờ, xe sát hạch đỗ sẵn */
+function sceneryInside3D(sc0,shadow){
+  /* Gắn vào nhóm ở lớp 1: camera chính thấy, gương bỏ qua cho nhẹ */
+  const sc={add:(...o)=>{for(const m of o){m.traverse(x=>x.layers.set(1));sc0.add(m)}}};
+  const T=G3D.T,key=curMap,poles=[],lines=key==='exam'?STRIPS.filter(st=>st.w===7).map(st=>offsetLine(st.p,st.w/2+1.6)):[[[-100,-60],[100,-60],[100,60],[-100,60],[-100,-60]].map(([x,y])=>[x*1.06,y*1.1])];
+  for(const p of lines){let acc=12;for(let i=1;i<p.length;i++){const[a,b]=p[i-1],[c,d]=p[i],l=Math.hypot(c-a,d-b);if(!l)continue;
+    for(;acc<l;acc+=30){const x=a+(c-a)*acc/l,y=b+(d-b)*acc/l,nx=(d-b)/l,ny=-(c-a)/l;
+      if(roadGap(key,x,y)<.9||Math.abs(x)>WALL.x-1||Math.abs(y)>WALL.y-1||TREES.some(([u,v,q])=>Math.hypot(u-x,v-y)<q*.6+1.2)||hillH(x,y)>0)continue;
+      poles.push([x,y,Math.atan2(ny,nx)])}
+    acc-=l}}
+  const pm=new T.MeshLambertMaterial({color:'#7d868d'});
+  sc.add(inst3D(new T.CylinderGeometry(.07,.11,6.5,8),pm,poles,(d,[x,y])=>{d.position.set(x,3.25,y)}));
+  sc.add(inst3D(new T.BoxGeometry(1.5,.08,.08),pm,poles,(d,[x,y,a])=>{d.position.set(x+Math.cos(a)*.7,6.4,y+Math.sin(a)*.7);d.rotation.y=-a}));
+  sc.add(inst3D(new T.BoxGeometry(.55,.12,.25),new T.MeshLambertMaterial({color:'#2d3338',emissive:'#3a3a30'}),poles,(d,[x,y,a])=>{d.position.set(x+Math.cos(a)*1.4,6.36,y+Math.sin(a)*1.4);d.rotation.y=-a}));
+  if(key==='exam'){
+    /* Mái che chỗ thí sinh chờ, cạnh vạch xuất phát */
+    const g=new T.Group(),steel=new T.MeshLambertMaterial({color:'#5e6870'});g.position.set(-74,0,47);
+    for(const[x,z]of[[-4.5,-1.8],[4.5,-1.8],[-4.5,1.8],[4.5,1.8]]){const p=new T.Mesh(new T.CylinderGeometry(.07,.07,2.8,8),steel);p.position.set(x,1.4,z);g.add(p)}
+    const roof=new T.Mesh(new T.BoxGeometry(10,.12,4.6),new T.MeshLambertMaterial({color:'#2f6fa8'}));roof.position.y=2.86;roof.rotation.x=.06;g.add(roof);
+    const bench=new T.Mesh(new T.BoxGeometry(8,.08,.45),new T.MeshLambertMaterial({color:'#8a6a4a'}));bench.position.set(0,.45,1.1);g.add(bench);
+    for(const x of[-3.5,0,3.5]){const l=new T.Mesh(new T.BoxGeometry(.08,.45,.4),steel);l.position.set(x,.22,1.1);g.add(l)}
+    g.traverse(o=>{o.renderOrder=100});sc.add(g);shadow(-74+1.5,47+1.2,11,5.5);
+  }
+  /* Xe sát hạch đỗ sẵn */
+  const parked=key==='exam'?[-20,-16.8,-13.6,-10.4].map(x=>[x,-47.1,-Math.PI/2]):[36,39.2,42.4].map(x=>[x,11,Math.PI/2]);
+  for(const[x,y,h]of parked){const c=buildCar3D();c.g.position.set(x,0,y);c.g.rotation.y=-h;sc.add(c.g);shadow(x+Math.cos(h)*1.35,y+Math.sin(h)*1.35,2.3,4.9)}
+}
+/* Xe tập lái 3D: thân trắng, khoang kính, biển TẬP LÁI trên nóc, bốn bánh, đèn phanh, đèn lùi và xi nhan. Gốc toạ độ ở cầu sau như mô hình vật lý. */
+function buildCar3D(){
+  const T=G3D.T,g=new T.Group(),L=c=>new T.MeshLambertMaterial({color:c}),B=c=>new T.MeshBasicMaterial({color:c});
+  const white=L('#f1f3f1'),dark=L('#16191c');
+  const box=(w,h,d,m,x,y,z)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b};
+  box(4.24,.58,1.72,white,1.35,.62,0);
+  box(1.2,.06,1.6,white,2.85,.93,0);
+  box(.14,.24,1.76,dark,3.45,.44,0);box(.14,.24,1.76,dark,-.75,.44,0);
+  {const Bt=[[-.42,.9,-.8],[2.12,.9,-.8],[2.12,.9,.8],[-.42,.9,.8]],U=[[.02,1.42,-.64],[1.5,1.42,-.64],[1.5,1.42,.64],[.02,1.42,.64]],pos=[];
+    for(let i=0;i<4;i++){const j=(i+1)%4;for(const v of[Bt[i],Bt[j],U[j],Bt[i],U[j],U[i]])pos.push(...v)}
+    const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(pos,3));cg.computeVertexNormals();
+    g.add(new T.Mesh(cg,new T.MeshLambertMaterial({color:'#2a3742',side:T.DoubleSide})))}
+  box(1.5,.05,1.3,white,.76,1.44,0);
+  {const cv=canvas3D(128,64,c=>{c.fillStyle='#1b63b8';c.fillRect(0,0,128,64);c.fillStyle='#fff';c.font='700 30px "Chakra Petch",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('TẬP LÁI',64,34)});
+    const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;const sm=new T.MeshLambertMaterial({map:tx});box(.7,.24,.92,[sm,sm,L('#1b63b8'),sm,sm,sm],.66,1.58,0)}
+  for(const z of[-.6,.6])box(.04,.12,.34,B('#fff6c8'),3.51,.74,z);
+  const tail=B('#7a1c18');for(const z of[-.6,.6])box(.04,.13,.38,tail,-.81,.76,z);
+  const rev=[-.2,.2].map(z=>box(.04,.08,.16,B('#ffffff'),-.81,.6,z));
+  const blink={};for(const sd of[-1,1])blink[sd]=[box(.06,.08,.14,B('#ffb000'),3.48,.74,sd*.8),box(.06,.08,.14,B('#ffb000'),-.79,.76,sd*.8)];
+  const wheelG=new T.CylinderGeometry(.3,.3,.21,18);wheelG.rotateX(Math.PI/2);const hubG=new T.CylinderGeometry(.17,.17,.215,12);hubG.rotateX(Math.PI/2);
+  const front=[],hubM=L('#a7b0b6');
+  for(const[x,sd]of[[0,-1],[0,1],[CAR.L,-1],[CAR.L,1]]){const w=new T.Group();w.position.set(x,.3,sd*(CAR.wheelFace-CAR.tire/2));w.add(new T.Mesh(wheelG,dark),new T.Mesh(hubG,hubM));g.add(w);if(x)front.push(w)}
+  g.traverse(o=>{o.renderOrder=100});
+  return{g,front,tail,rev,blink};
+}
+function updateCar3D(c,t){
+  const co=Math.cos(s.h),si=Math.sin(s.h),hR=hillH(s.x,s.y),hF=hillH(s.x+co*CAR.L,s.y+si*CAR.L);
+  c.g.position.set(s.x,hR,s.y);c.g.rotation.set(0,-s.h,Math.atan2(hF-hR,CAR.L));
+  const st=steerAngle(s);for(const w of c.front)w.rotation.y=-st;
+  c.tail.color.set(s.brake>.05?'#ff2a1f':'#7a1c18');
+  for(const m of c.rev)m.visible=s.gear==='R';
+  const on=(s.blink||s.hazard)&&Math.floor(t/380)%2===0;
+  for(const sd of[-1,1])for(const m of c.blink[sd])m.visible=!!(on&&(s.hazard||s.blink===sd));
+  c.sh.position.set(s.x+co*1.35,hR+.02,s.y+si*1.35);c.sh.rotation.y=-s.h;
+}
 function buildWorld3D(){
   const T=G3D.T,sc=new T.Scene();
   sc.fog=new T.Fog('#d3e2e8',70,620);
@@ -1653,15 +1762,17 @@ function buildWorld3D(){
   /* Tường rào */
   const wallMat=new T.MeshLambertMaterial({color:'#b6bcc0'});
   for(const[x,z,w,d]of[[0,-WALL.y,WALL.x*2,.15],[0,WALL.y,WALL.x*2,.15],[-WALL.x,0,.15,WALL.y*2],[WALL.x,0,.15,WALL.y*2]]){const m=new T.Mesh(new T.BoxGeometry(w,1.8,d),wallMat);m.position.set(x,.9,z);m.renderOrder=100;sc.add(m)}
-  /* Cây: thân trụ và tán nhiều mặt */
-  const trunkG=new T.CylinderGeometry(.13,.18,2.4,7),crownG=new T.IcosahedronGeometry(1,1);
-  const trunkM=new T.MeshLambertMaterial({color:'#4a3a2a'}),crownM=new T.MeshLambertMaterial({color:'#4c7a3a',flatShading:true}),crownM2=new T.MeshLambertMaterial({color:'#5d9046',flatShading:true});
-  for(const[a,b,r]of TREES){
-    const tr=new T.Mesh(trunkG,trunkM);tr.position.set(a,1.2,b);tr.renderOrder=100;sc.add(tr);
-    const c1=new T.Mesh(crownG,crownM);c1.scale.set(r,r*.92,r);c1.position.set(a,2+r*.85,b);c1.renderOrder=100;sc.add(c1);
-    const c2=new T.Mesh(crownG,crownM2);c2.scale.setScalar(r*.55);c2.position.set(a-r*.25,2+r*1.35,b-r*.25);c2.renderOrder=100;sc.add(c2);
-    const k=2+r*.85;shadow(a+sdx*k,b+sdz*k,r*2.4,r*2.1);
-  }
+  /* Cột tường rào mỗi 5 m */
+  {const posts=[];for(let x=-WALL.x;x<=WALL.x;x+=5)posts.push([x,-WALL.y],[x,WALL.y]);for(let y=-WALL.y+5;y<WALL.y;y+=5)posts.push([-WALL.x,y],[WALL.x,y]);
+    const pm=inst3D(new T.BoxGeometry(.34,2.05,.34),new T.MeshLambertMaterial({color:'#8f979c'}),posts,(d,[x,y])=>{d.position.set(x,1.02,y)});pm.layers.set(1);sc.add(pm)}
+  /* Cây trong sân: vẽ hàng loạt, mỗi loại khối chỉ tốn một lệnh vẽ */
+  {const crownG=new T.IcosahedronGeometry(1,1),tone=new T.Color(),C=['#4c7a3a','#467236','#55823f','#3f6b33'];
+    sc.add(inst3D(new T.CylinderGeometry(.13,.18,2.4,7),new T.MeshLambertMaterial({color:'#4a3a2a'}),TREES,(d,[a,b])=>{d.position.set(a,1.2,b)}));
+    sc.add(inst3D(crownG,new T.MeshLambertMaterial({color:'#ffffff',flatShading:true}),TREES,(d,[a,b,r],i)=>{d.position.set(a,2+r*.85,b);d.scale.set(r,r*.92,r);d.rotation.y=i;return tone.set(C[i%4])}));
+    sc.add(inst3D(crownG,new T.MeshLambertMaterial({color:'#5d9046',flatShading:true}),TREES,(d,[a,b,r])=>{d.position.set(a-r*.25,2+r*1.35,b-r*.25);d.scale.setScalar(r*.55)}));
+    const sh=inst3D(shG,shM,TREES,(d,[a,b,r])=>{const k=2+r*.85;d.position.set(a+sdx*k,hillH(a,b)+.015,b+sdz*k);d.scale.set(r*2.4,1,r*2.1)});sh.renderOrder=90;sc.add(sh)}
+  sceneryOutside3D(sc);
+  sceneryInside3D(sc,shadow);
   /* Nhà trường lái: mặt phía bắc có cửa sổ và biển tên */
   for(const[a,b,w,h]of BLDS){
     const H=5,face=canvas3D(512,Math.round(512*H/w),(x,cw,ch)=>{const k=cw/w;x.fillStyle='#c4ab92';x.fillRect(0,0,cw,ch);x.fillStyle='#3d5364';
@@ -1698,7 +1809,8 @@ function buildWorld3D(){
   const pathGeo=new T.BufferGeometry();pathGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(3*6*2400),3));
   const path=new T.Mesh(pathGeo,colMat3D('#8df0a2'));path.renderOrder=131;path.frustumCulled=false;sc.add(path);
   const mk=()=>{const s=sprite3D(canvas3D(64,64,c=>{c.fillStyle='#ffb53d';c.strokeStyle='#241700';c.lineWidth=4;c.beginPath();c.moveTo(6,8);c.lineTo(58,8);c.lineTo(32,52);c.closePath();c.fill();c.stroke()}),1.1,1.1);sc.add(s);return s};
-  return{sc,sky,zone,bay,path,pathGeo,light,zoneMk:mk(),bayMk:mk(),cones:null,coneMeshes:[],shadow};
+  const car=buildCar3D();car.g.visible=false;sc.add(car.g);car.sh=shadow(0,0,2.3,4.9);car.sh.visible=false;
+  return{sc,sky,zone,bay,path,pathGeo,light,zoneMk:mk(),bayMk:mk(),cones:null,coneMeshes:[],shadow,car};
 }
 /* Nội thất: các mặt phẳng như cách vẽ 2D nhưng có ánh sáng, capô cong, vô lăng tròn có nan và nút còi */
 function buildInterior3D(){
@@ -1760,13 +1872,34 @@ function update3D(W,t){
   if(W.light)drawLight3D(W.light);
   if(G3D.wheel)G3D.wheel.rotation.z=s.steer*3*Math.PI;
 }
-function render3D(w,h,wk,ki,mirs,t){
+function prep3D(w,h,t,outside){
   const r=G3D.r,key=curMap;
   let W=G3D.worlds[key];if(!W)W=G3D.worlds[key]=buildWorld3D();
   G3D.cv.style.display='block';
   const d=dpr();if(r.getPixelRatio()!==d)r.setPixelRatio(d);
   if(G3D.w!==w||G3D.h!==h){r.setSize(w,h,false);G3D.w=w;G3D.h=h}
   update3D(W,t);
+  W.car.g.visible=W.car.sh.visible=outside;if(outside)updateCar3D(W.car,t);
+  return W;
+}
+/* Nhìn từ ngoài xe: camera đi sau và cao hơn xe, xoay theo hướng xe có độ trễ; kéo chuột để xoay quanh xe, lăn chuột để lại gần hoặc ra xa */
+function drawChase(t){
+  const cv=$('world'),{w,h,d}=fit(cv),c=wctx;
+  if(!use3D()){drawWorld(t);return}
+  c.setTransform(d,0,0,d,0,0);updateCam(w,h);
+  const yawT=look.back?Math.PI:look.side?look.side*1.3+look.drag:look.drag;
+  look.yaw+=(yawT-look.yaw)*ease(.12);
+  const a=cam.a+look.yaw,D=opt.chaseD,co=Math.cos(s.h),si=Math.sin(s.h);
+  const tx=s.x+co*1.6,ty=s.y+si*1.6,tz=hillH(tx,ty)+1.1;
+  const px=tx-Math.cos(a)*D,py=ty-Math.sin(a)*D,pz=Math.max(tz,hillH(px,py)+1)+.35+D*.21;
+  const k=mkCam(px,py,pz,a,-Math.atan2(pz-tz,D)+.05,Math.max(w,h*.97)*.6,w/2,h*(w/h<1.2?.52:.5));
+  const W=prep3D(w,h,t,true),r=G3D.r;
+  r.setScissorTest(false);r.setViewport(0,0,w,h);r.clear();
+  setCam3D(G3D.wcam,k,w,h,.3,1600,false);W.sky.position.copy(G3D.wcam.position);r.render(W.sc,G3D.wcam);
+  c.clearRect(0,0,w,h);
+}
+function render3D(w,h,wk,ki,mirs,t){
+  const r=G3D.r,W=prep3D(w,h,t,false);
   /* Mắt người lái nâng lên theo mặt dốc dưới xe */
   const gz=hillH(s.x+Math.cos(s.h)*1.3,s.y+Math.sin(s.h)*1.3);
   r.setScissorTest(false);r.setViewport(0,0,w,h);r.clear();
@@ -1942,13 +2075,14 @@ function drawExamGround(c){
   c.fillStyle=lightColor();c.beginPath();c.arc(LIGHT_POS[0],LIGHT_POS[1],.5,0,7);c.fill();
   drawScenery(c);
 }
-const EXAM_MAP={WALL:{x:104,y:64},
+const EXAM_MAP={keep:[[-80,43,-68,50],[-23,-52,-7,-45],[-11,-7,-6,-2]],WALL:{x:104,y:64},
   TREES:[[-95,-56,3.6],[-62,-55,3.4],[40,-55,3.6],[76,-56,3.4],[97,-56,3],[-92,54,3.6],[-48,55,3.4],[-8,55,3.8],[52,54,3.4],[92,54,3.6],[97,-18,3.4],[97,12,3.6],[-97,12,3.6],[-97,-18,3.2]],
   BLDS:[[-30,-63,44,12]],hill:HILL_EXAM};
 function useMap(m){
   if(m===curMap&&(m!=='exam'||EX_G3))return;
   curMap=m;
   if(m==='exam'&&!EX_G3)buildExamG3();
+  if(m==='exam'&&!EXAM_MAP.grown){EXAM_MAP.grown=true;for(const[x,y]of EX_SIGNS)EXAM_MAP.keep.push([x-2,y-2,x+2,y+2]);growTrees(EXAM_MAP,'exam')}
   const d=m==='exam'?EXAM_MAP:YARD;
   WALL=d.WALL;TREES=d.TREES;BLDS=d.BLDS;Object.assign(HILL,d.hill);G3=m==='exam'?EX_G3:YARD_G3;
 }
@@ -2301,7 +2435,7 @@ function frame(t){
   handleEvents();
   tickLesson(dt);
   snd.update();
-  if(opt.view==='cab')drawCabin(t);else drawWorld(t);
+  if(opt.view==='cab')drawCabin(t);else if(opt.view==='chase')drawChase(t);else drawWorld(t);
   drawMini(t);drawWheel();drawGauges();drawDrive();renderUI(t);
 }
 syncOpts();
