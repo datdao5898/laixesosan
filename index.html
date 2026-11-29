@@ -1486,7 +1486,7 @@ function drawCabin(t){
     const lessonEl=$('lesson');
     const topY=w<720?lessonEl.offsetTop+lessonEl.offsetHeight+8:12;
     const rw=Math.min(w*.26,330),rh=Math.max(38,rw*.25);
-    if(Math.abs(look.yaw)<.9)mirs.push({name:'rear',x:w<720?w-rw-10:(w-rw)/2,y:topY,w:rw,h:rh,px:ex,py:ey,yaw:s.h+Math.PI,side:0,turn:0});
+    if(Math.abs(look.yaw)<.9)mirs.push({name:'rear',x:w<720?w-rw-10:(w-rw)/2,y:topY,w:rw,h:rh,px:ex,py:ey,yaw:s.h+Math.PI,side:0,turn:0,eye:[eyeX,eyeY,eyeZ]});
     const sw=Math.min(w*.16,172),sh=sw*.62;
     const lb=w>=720?lessonEl.offsetTop+lessonEl.offsetHeight+8:0;
     const mx=(sg)=>[s.x+co*2-si*sg*1,s.y+si*2+co*sg*1];
@@ -1502,7 +1502,7 @@ function drawCabin(t){
   const gl=use3D();G3D.ki=ki;
   /* Bản 3D trên màn hình rộng: gương giữa và gương trái nằm đúng chỗ trên xe nếu lọt trọn trong khung hình */
   if(gl&&G3D.mir){
-    for(const m of mirs){const R=w>=720&&mirrorRect3D(ki,G3D.mir[m.name],w,h);if(R)Object.assign(m,R,{phys:true})}
+    for(const m of mirs){const M=G3D.mir[m.name],R=w>=720&&mirrorRect3D(ki,M,w,h);if(R)Object.assign(m,R,{phys:true});M.glass.material=R?M.live:M.dark}
     /* Gương giữa không đặt được đúng chỗ (màn hình hẹp) thì ẩn vỏ 3D, chỉ dùng ô gương nổi phía trên */
     const rp=mirs.some(m=>m.name==='rear'&&m.phys)||Math.abs(look.yaw)>=.9;for(const o of G3D.mir.rear.parts)o.visible=rp;
   }
@@ -1514,8 +1514,9 @@ function drawCabin(t){
   if(!gl)drawCabinWheel(c,ki);
   mirTick=(mirTick+1)%3;
   for(const m of mirs){
-    if(m.phys){if(m.side){const bw=m.w*.17;c.fillStyle='#e6e9e7';c.fillRect(m.side<0?m.x+m.w-bw:m.x,m.y,bw,m.h)}}
-    else if(gl){c.beginPath();c.roundRect(m.x,m.y,m.w,m.h,m.side?9:7);c.roundRect(m.x+3,m.y+3,m.w-6,m.h-6,m.side?7:5);c.fillStyle='#0d1014';c.fill('evenodd');mirrorDecor(c,m.x,m.y,m.w,m.h,m.side)}
+    if(m.phys)continue;
+    /* Bản 3D: ô gương nổi chỉ cần viền, thân xe và kính sau đã có sẵn trong ảnh gương */
+    if(gl){c.beginPath();c.roundRect(m.x,m.y,m.w,m.h,m.side?9:7);c.roundRect(m.x+3,m.y+3,m.w-6,m.h-6,m.side?7:5);c.fillStyle='#0d1014';c.fill('evenodd');c.strokeStyle='#ffffff30';c.lineWidth=1;c.beginPath();c.roundRect(m.x+3,m.y+3,m.w-6,m.h-6,m.side?7:5);c.stroke()}
     else drawMirror(c,m.name,m.x,m.y,m.w,m.h,m.px,m.py,m.yaw,t,m.side,m.turn);
   }
 }
@@ -1529,7 +1530,7 @@ function use3D(){
   if(G3D.state==='ready')return true;
   if(G3D.state==='idle'){
     G3D.state='loading';
-    import('./vendor/three-r187b.min.js').then(T=>{G3D.T=T;try{init3D();G3D.state='ready'}catch(e){G3D.state='off'}}).catch(()=>{G3D.state='off'});
+    import('./vendor/three-r187c.min.js').then(T=>{G3D.T=T;try{init3D();G3D.state='ready'}catch(e){G3D.state='off'}}).catch(()=>{G3D.state='off'});
   }
   return false;
 }
@@ -1543,6 +1544,10 @@ function init3D(){
   Object.assign(G3D,{r,cv,wcam:new T.PerspectiveCamera(),icam:new T.PerspectiveCamera(),mcam:new T.PerspectiveCamera(),tv:new T.Vector3()});
   G3D.wcam.layers.enable(1);
   G3D.iscene=buildInterior3D();
+  /* Mỗi gương có một tấm ảnh riêng (render target) dán lên mặt kính 3D, nên ảnh nghiêng theo gương và nằm gọn trong vỏ */
+  G3D.icam2=new T.PerspectiveCamera();
+  for(const[name,w,h]of[['rear',512,144],['left',320,192],['right',320,192]]){const rt=new T.WebGLRenderTarget(w,h),M=G3D.mir[name];
+    M.rt=rt;M.live=new T.MeshBasicMaterial({map:rt.texture})}
 }
 /* Độ cao mặt dốc: cộng dồn độ dốc slopeX theo trục x trong dải dốc của bản đồ đang dùng */
 function hillH(x,y){
@@ -1857,11 +1862,11 @@ function mirror3D(sc,C,hw,hh,shell,frame,arm){
   g.position.set(C[0],C[2],C[1]);g.rotation.y=Math.atan2(vy/l,-vx/l);
   const back=new T.Mesh(new T.BoxGeometry(.035,hh*2+.02,hw*2+.02),shell);back.position.x=-.008;g.add(back);
   const rim=new T.Mesh(new T.BoxGeometry(.008,hh*2+.01,hw*2+.01),frame);rim.position.x=-.028;g.add(rim);
-  const glass=new T.Mesh(new T.PlaneGeometry(hw*2,hh*2),new T.MeshBasicMaterial({color:'#0c1014'}));glass.rotation.y=-Math.PI/2;glass.position.x=-.033;g.add(glass);
+  const glass=new T.Mesh(new T.PlaneGeometry(hw*2,hh*2),new T.MeshBasicMaterial({color:'#0c1014'}));glass.rotation.y=-Math.PI/2;glass.position.x=-.033;g.add(glass);glass.userData.keep=true;
   sc.add(g);if(arm)sc.add(arm);
   g.updateMatrixWorld(true);const v=new T.Vector3();
   const pts=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,b])=>{v.set(-.034,b*hh,a*hw).applyMatrix4(g.matrixWorld);return[v.x,v.z,v.y]});
-  pts.parts=arm?[g,arm]:[g];return pts;
+  pts.parts=arm?[g,arm]:[g];pts.glass=glass;pts.dark=glass.material;return pts;
 }
 function buildInterior3D(){
   const T=G3D.T,sc=new T.Scene(),c=new T.Color(),L=(col,o)=>new T.MeshLambertMaterial(Object.assign({color:col,side:T.DoubleSide},o));
@@ -1924,7 +1929,7 @@ function buildInterior3D(){
   G3D.mir={};
   /* Đặt hơi lệch về phía người lái để gương nằm khoảng 33 độ bên phải như người lái thật nhìn thấy (khoang mô phỏng ngắn hơn xe thật) */
   {const C=[1.7,-.05,1.28];G3D.mir.rear=mirror3D(sc,C,.11,.032,dark,black,beam3D([C[0]+.03,C[1],C[2]+.02],[1.76,-.05,1.34],.02,.02,dark))}
-  for(const s of[-1,1]){const C=[2.0,s*1.03,1.0];G3D.mir[s<0?'left':'right']=mirror3D(sc,C,.1,.06,white,black,beam3D([2.04,s*.87,.99],[2.03,s*.97,.99],.05,.04,black))}
+  for(const s of[-1,1]){const C=[2.0,s*1.03,1.0];G3D.mir[s<0?'left':'right']=mirror3D(sc,C,.1,.06,white,black,beam3D([2.04,s*.87,.985],[2.03,s*.96,.99],.03,.025,black))}
   /* Vô lăng: vành bọc da, nút còi có logo, nan có nút bấm; trụ lái và hai cần điều khiển đứng yên khi đánh lái */
   {const grp=new T.Group(),C=[1.74,-.37,.86],n=[.94,-.34,0];grp.position.set(C[0],C[2],C[1]);grp.lookAt(C[0]+n[0],C[2]+n[1],C[1]+n[2]);
     const rot=new T.Group();grp.add(rot);
@@ -2024,6 +2029,11 @@ function render3D(w,h,wk,ki,mirs,t){
   const r=G3D.r,W=prep3D(w,h,t,false);
   /* Mắt người lái nâng lên theo mặt dốc dưới xe */
   const gz=hillH(s.x+Math.cos(s.h)*1.3,s.y+Math.sin(s.h)*1.3);
+  /* Gương nằm đúng chỗ trên xe: vẽ vào tấm ảnh của gương trước, để mặt kính trong lượt vẽ nội thất có ảnh mới */
+  W.path.visible=W.zoneMk.visible=W.bayMk.visible=false;
+  for(const m of mirs)if(m.phys){const rt=G3D.mir[m.name].rt;r.setRenderTarget(rt);r.setScissorTest(false);r.setViewport(0,0,rt.width,rt.height);r.clear();mirrorScene3D(W,m,rt.width,rt.height,gz,t);}
+  r.setRenderTarget(null);
+  update3D(W,t);W.car.g.visible=W.car.sh.visible=false;
   r.setScissorTest(false);r.setViewport(0,0,w,h);r.clear();
   setCam3D(G3D.wcam,wk,w,h,.3,1600,false,gz);W.sky.position.copy(G3D.wcam.position);r.render(W.sc,G3D.wcam);
   {const C=G3D.clu;drawCluster(C.cv.getContext('2d'),C.k,t);C.tx.needsUpdate=true}
@@ -2031,14 +2041,22 @@ function render3D(w,h,wk,ki,mirs,t){
   if(G3D.stalk)G3D.stalk.rotation.z=s.blink===1?.14:s.blink===-1?-.14:0;
   {const E=G3D.ebox,on=!!(lesson&&lesson.exam&&exam);E.g.visible=on;if(on){drawExamBox(E.cv.getContext('2d'),E.k,t);E.tx.needsUpdate=true}}
   r.clearDepth();setCam3D(G3D.icam,ki,w,h,.02,20,false);r.render(G3D.iscene,G3D.icam);
-  /* Gương: vẽ lại cảnh vào từng ô nhỏ bằng camera nhìn ra sau, ảnh lật trái phải */
-  if(mirs.length){
+  /* Gương không đặt được đúng chỗ (màn hình hẹp, gương lọt ngoài khung hình): vẽ vào ô gương nổi */
+  const flo=mirs.filter(m=>!m.phys);
+  if(flo.length){
     r.setScissorTest(true);W.path.visible=W.zoneMk.visible=W.bayMk.visible=false;
-    for(const m of mirs){const e=m.phys?0:3,x=m.x+e,y=m.y+e,mw=m.w-2*e,mh=m.h-2*e,gy=h-y-mh;
-      r.setViewport(x,gy,mw,mh);r.setScissor(x,gy,mw,mh);r.clear();
-      setCam3D(G3D.mcam,mkCam(m.px,m.py,EYE.z,m.yaw,0,m.w*.9,mw/2,mh*.5),mw,mh,.3,1600,true,gz);W.sky.position.copy(G3D.mcam.position);r.render(W.sc,G3D.mcam)}
+    for(const m of flo){const x=m.x+3,y=m.y+3,mw=m.w-6,mh=m.h-6,gy=h-y-mh;
+      r.setViewport(x,gy,mw,mh);r.setScissor(x,gy,mw,mh);r.clear();mirrorScene3D(W,m,mw,mh,gz,t)}
     r.setScissorTest(false);
   }
+  W.car.g.visible=W.car.sh.visible=false;
+}
+/* Cảnh trong một gương, ảnh lật trái phải. Gương bên thấy hông xe của mình (mẫu xe 3D); gương giữa thấy qua kính sau nên vẽ thêm nội thất phía sau. */
+function mirrorScene3D(W,m,mw,mh,gz,t){
+  const r=G3D.r,F=mw*1.05;
+  W.car.g.visible=W.car.sh.visible=!!m.side;if(m.side)updateCar3D(W.car,t);
+  setCam3D(G3D.mcam,mkCam(m.px,m.py,EYE.z,m.yaw,0,F,mw/2,mh*.5),mw,mh,.3,1600,true,gz);W.sky.position.copy(G3D.mcam.position);r.render(W.sc,G3D.mcam);
+  if(!m.side&&m.eye){r.clearDepth();setCam3D(G3D.icam2,mkCam(m.eye[0],m.eye[1],m.eye[2],Math.PI,0,F,mw/2,mh*.5),mw,mh,.02,20,true);r.render(G3D.iscene,G3D.icam2)}
 }
 function hide3D(){if(G3D.cv&&G3D.cv.style.display!=='none')G3D.cv.style.display='none'}
 
