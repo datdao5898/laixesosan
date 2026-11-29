@@ -1855,8 +1855,8 @@ function beam3D(a,b,w,h,mat){const T=G3D.T,dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2
 function mirror3D(sc,C,hw,hh,shell,frame,arm){
   const T=G3D.T,g=new T.Group(),vx=EYE.x-C[0],vy=EYE.y-C[1],l=Math.hypot(vx,vy);
   g.position.set(C[0],C[2],C[1]);g.rotation.y=Math.atan2(vy/l,-vx/l);
-  const back=new T.Mesh(new T.BoxGeometry(.07,hh*2+.035,hw*2+.035),shell);back.position.x=.012;g.add(back);
-  const rim=new T.Mesh(new T.BoxGeometry(.012,hh*2+.016,hw*2+.016),frame);rim.position.x=-.026;g.add(rim);
+  const back=new T.Mesh(new T.BoxGeometry(.035,hh*2+.02,hw*2+.02),shell);back.position.x=-.008;g.add(back);
+  const rim=new T.Mesh(new T.BoxGeometry(.008,hh*2+.01,hw*2+.01),frame);rim.position.x=-.028;g.add(rim);
   const glass=new T.Mesh(new T.PlaneGeometry(hw*2,hh*2),new T.MeshBasicMaterial({color:'#0c1014'}));glass.rotation.y=-Math.PI/2;glass.position.x=-.033;g.add(glass);
   sc.add(g);if(arm)sc.add(arm);
   g.updateMatrixWorld(true);const v=new T.Vector3();
@@ -1885,17 +1885,18 @@ function buildInterior3D(){
     v.renderOrder=1.5;sc.add(v)}
   /* Kính lái: viền gốm đen ở chân và hai bên, kính hơi ngả xanh */
   {const BL=[2.165,-.82,.938],BR=[2.165,.82,.938],TL=[1.63,-.70,1.385],TR=[1.63,.70,1.385],mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),inX=p=>[p[0]-.004,p[1],p[2]];
-    const bl=mix(BL,TL,.08),br=mix(BR,TR,.08),tl=mix(TL,BL,.04),tr=mix(TR,BR,.04);
-    const sideIn=(p,s)=>[p[0],p[1]-s*.05,p[2]];
+    const bl=mix(BL,TL,.025),br=mix(BR,TR,.025),tl=mix(TL,BL,.04),tr=mix(TR,BR,.04);
+    const sideIn=(p,s)=>[p[0],p[1]-s*.02,p[2]];
     sc.add(meshQ3D([[BL,BR,br,bl].map(inX),[BL,bl,tl,TL].map(inX),[sideIn(bl,-1),bl,tl,sideIn(tl,-1)].map(inX),[BR,TR,tr,br].map(inX),[sideIn(br,1),br,tr,sideIn(tr,1)].map(inX),[TL,TR,tr,tl].map(inX)],black));
-    for(const s of[-1,1]){const w=meshQ3D([[[2.03,s*.86,.95],[.82,s*.86,.95],[.82,s*.73,1.38],[1.53,s*.73,1.39]]],new T.MeshBasicMaterial({color:'#9fbccd',transparent:true,opacity:.09,depthWrite:false,side:T.DoubleSide}));w.renderOrder=20;sc.add(w)}}
+    for(const s of[-1,1]){const w=meshQ3D([[[2.08,s*.86,.95],[.82,s*.86,.95],[.82,s*.73,1.38],[1.53,s*.73,1.39]]],new T.MeshBasicMaterial({color:'#9fbccd',transparent:true,opacity:.09,depthWrite:false,side:T.DoubleSide}));w.renderOrder=20;sc.add(w)}}
   /* Cột A: có bề dày, mặt trong bọc nỉ, mép giáp kính màu đen */
-  for(const s of[-1,1]){const Gb=[2.15,s*.83,.94],Gt=[1.625,s*.705,1.385],Ib=[2.085,s*.79,.955],It=[1.575,s*.675,1.375],Db=[2.0,s*.865,.95],Dt=[1.5,s*.725,1.39];
+  /* Mặt cắt cột A khoảng 6 cm như xe thật, mép giáp kính và mép giáp cửa sổ sát nhau để không che tầm nhìn chéo phía trước */
+  for(const s of[-1,1]){const Gb=[2.15,s*.83,.94],Gt=[1.625,s*.705,1.385],Ib=[2.12,s*.818,.948],It=[1.6,s*.693,1.38],Db=[2.085,s*.848,.95],Dt=[1.57,s*.716,1.388];
     sc.add(meshQ3D([[Gb,Gt,It,Ib]],black),meshQ3D([[Ib,It,Dt,Db]],pillarM,10,'z'))}
   /* Ốp cửa: mép trên bậu cửa sổ, tay nắm và tấm tam giác chân gương */
   for(const s of[-1,1]){
     sc.add(meshQ3D([[[2.05,s*.86,.948],[.7,s*.86,.948],[.7,s*.80,.94],[2.05,s*.80,.94]]],L('#ffffff',{map:doorTx}),8));
-    sc.add(meshQ3D([[[2.12,s*.85,.94],[1.93,s*.86,.95],[1.98,s*.82,1.06],[2.08,s*.81,1.02]]],black));
+    sc.add(meshQ3D([[[2.085,s*.852,.945],[1.99,s*.86,.95],[2.05,s*.84,1.0]]],black));
     const h=new T.Mesh(new T.BoxGeometry(.16,.03,.03),L('#aeb6bc'));h.position.set(1.28,.86,s*.83);sc.add(h);
     const ar=new T.Mesh(new T.BoxGeometry(.5,.05,.09),L('#ffffff',{map:doorTx}));ar.position.set(1.2,.74,s*.81);sc.add(ar)}
   /* Tấm che nắng gập sát trần */
