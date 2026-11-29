@@ -1581,7 +1581,8 @@ function hillSplit(p){
   let mid=clipPoly(p,1,HILL.yMin,1);if(mid)mid=clipPoly(mid,1,HILL.yMax,-1);
   if(mid){let parts=[mid];
     for(const c of[...HILL.up,...HILL.down].sort((a,b)=>a-b)){const nx=[];for(const q of parts){const L=clipPoly(q,0,c,-1),R=clipPoly(q,0,c,1);if(L)nx.push(L);if(R)nx.push(R)}parts=nx}
-    for(const q of parts)out.push([q.map(v=>[v[0],v[1],hillH(v[0],v[1])]),true])}
+    /* Chỉ mảnh có độ cao thật mới vẽ sau mặt đất bằng; mảnh phẳng trong dải dốc (ngoài đoạn dốc) vẫn là mặt đất bằng, nếu không cỏ sẽ đè lên đường */
+    for(const q of parts){const z=q.map(v=>[v[0],v[1],hillH(v[0],v[1])]);out.push([z,z.some(v=>v[2]>1e-3)])}}
   return out;
 }
 /* Đa giác phẳng thành tam giác; S là số mét của một ô texture */
