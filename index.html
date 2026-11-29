@@ -1674,27 +1674,116 @@ function sceneryInside3D(sc0,shadow){
   for(const[x,y,h]of parked){const c=buildCar3D();c.g.position.set(x,0,y);c.g.rotation.y=-h;sc.add(c.g);shadow(x+Math.cos(h)*1.35,y+Math.sin(h)*1.35,2.3,4.9)}
 }
 /* Xe tập lái 3D: thân trắng, khoang kính, biển TẬP LÁI trên nóc, bốn bánh, đèn phanh, đèn lùi và xi nhan. Gốc toạ độ ở cầu sau như mô hình vật lý. */
+/* Xe tập lái 3D dáng sedan hạng sang: thân xe dựng từ các lát cắt ngang nối liền nên mặt cong mượt, nắp capô dài, đuôi ngắn,
+   mui vuốt về sau, kính đen viền chrome, lưới tản nhiệt lớn, đèn LED mảnh ôm góc, mâm nhiều chấu. Gốc toạ độ ở cầu sau, x hướng đầu xe. */
 function buildCar3D(){
   const T=G3D.T,g=new T.Group(),L=c=>new T.MeshLambertMaterial({color:c}),B=c=>new T.MeshBasicMaterial({color:c});
-  const white=L('#f1f3f1'),dark=L('#16191c');
-  const box=(w,h,d,m,x,y,z)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b};
-  box(4.24,.58,1.72,white,1.35,.62,0);
-  box(1.2,.06,1.6,white,2.85,.93,0);
-  box(.14,.24,1.76,dark,3.45,.44,0);box(.14,.24,1.76,dark,-.75,.44,0);
-  {const Bt=[[-.42,.9,-.8],[2.12,.9,-.8],[2.12,.9,.8],[-.42,.9,.8]],U=[[.02,1.42,-.64],[1.5,1.42,-.64],[1.5,1.42,.64],[.02,1.42,.64]],pos=[];
-    for(let i=0;i<4;i++){const j=(i+1)%4;for(const v of[Bt[i],Bt[j],U[j],Bt[i],U[j],U[i]])pos.push(...v)}
-    const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(pos,3));cg.computeVertexNormals();
-    g.add(new T.Mesh(cg,new T.MeshLambertMaterial({color:'#2a3742',side:T.DoubleSide})))}
-  box(1.5,.05,1.3,white,.76,1.44,0);
+  const dark=L('#141618'),black=L('#0b0d0f'),chrome=L('#dfe4e8'),C=c=>new T.Color(c);
+  const PAINT=C('#f3f5f5'),UNDER=C('#1a1d20'),INTAKE=C('#25292d'),GLASS=C('#222d36'),PILLAR=C('#0b0d0f');
+  const box=(w,h,d,m,x,y,z,ry)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);if(ry)b.rotation.y=ry;g.add(b);return b};
+  /* Đường cong mượt đi qua các điểm mốc [x, giá trị] */
+  const curve=P=>x=>{const n=P.length-1;if(x<=P[0][0])return P[0][1];if(x>=P[n][0])return P[n][1];let i=0;while(x>P[i+1][0])i++;
+    const t=(x-P[i][0])/(P[i+1][0]-P[i][0]),p0=P[Math.max(i-1,0)][1],p1=P[i][1],p2=P[i+1][1],p3=P[Math.min(i+2,n)][1];
+    return .5*(2*p1+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t*t*t)};
+  const X0=-.85,X1=3.55;
+  const top=curve([[-.85,.86],[-.82,.9],[-.74,.97],[-.6,1.02],[-.3,1.03],[.4,1.0],[1.2,.97],[2.2,.94],[2.8,.89],[3.2,.84],[3.42,.8],[3.52,.77],[3.55,.74]]);
+  const bot=curve([[-.85,.38],[-.82,.34],[-.6,.27],[-.3,.24],[2.9,.24],[3.3,.27],[3.52,.31],[3.55,.34]]);
+  const half=curve([[-.85,.72],[-.82,.79],[-.72,.83],[-.5,.865],[.3,.875],[2.4,.875],[3.1,.86],[3.35,.85],[3.47,.82],[3.52,.78],[3.55,.72]]);
+  const roof=curve([[-.44,.97],[-.3,1.08],[-.1,1.24],[.2,1.37],[.6,1.43],[1.1,1.43],[1.5,1.36],[1.8,1.22],[2.05,1.08],[2.24,.94]]);
+  /* Hốc bánh xe: đáy thân xe nhô lên theo vòng cung quanh mỗi bánh */
+  const arch=x=>{let y=0;for(const wx of[0,CAR.L]){const d=x-wx;if(Math.abs(d)<.35)y=Math.max(y,CAR.R+Math.sqrt(.35*.35-d*d)+.01)}return y};
+  /* Mặt cắt ngang thân xe, nửa phải từ giữa gầm lên giữa nóc: [độ rộng so với nửa bề ngang, độ cao từ 0 ở gầm đến 1 ở mép trên] */
+  const RS=[[0,0],[.72,0],[.87,.03],[.95,.1],[.99,.24],[1,.42],[.995,.58],[.975,.72],[.94,.84],[.87,.92],[.76,.965],[.55,.99],[.28,1],[0,1]];
+  const sideHW=(x,y)=>{const b=bot(x),u=(y-b)/(top(x)-b);for(let i=1;i<12;i++)if(u<=RS[i+1][1]){const k=clamp((u-RS[i][1])/(RS[i+1][1]-RS[i][1]),0,1);return half(x)*(RS[i][0]+(RS[i+1][0]-RS[i][0])*k)}return 0};
+  /* Vị trí mặt vỏ ở đầu (end=1) hoặc đuôi (end=-1) xe tại độ lệch ngang z, độ cao y */
+  const endX=(z,y,end)=>{z=Math.abs(z);for(let i=0;i<160;i++){const x=end>0?X1-i*.005:X0+i*.005;if(sideHW(x,y)>=z)return x}return end>0?X1-.8:X0+.8};
+  const xsOf=(a,b,st,keys)=>{const s=new Set();for(let x=a;x<b;x+=st)s.add(+x.toFixed(4));s.add(b);for(const k of keys)if(k>a&&k<b)s.add(k);return[...s].sort((p,q)=>p-q)};
+  /* Nối các lát cắt thành khối kín, mỗi đỉnh mang màu riêng */
+  const loft=(xs,ring,cap)=>{const P=[],Cl=[],I=[];let n=0;
+    for(const x of xs){const R=ring(x);n=R.length;for(const[y,z,c]of R){P.push(x,y,z);Cl.push(c.r,c.g,c.b)}}
+    for(let i=0;i<xs.length-1;i++)for(let j=0;j<n;j++){const a=i*n+j,b=a+n,c=(i+1)*n+(j+1)%n,d=i*n+(j+1)%n;I.push(a,b,c,a,c,d)}
+    for(const[i,f]of[[0,-1],[xs.length-1,1]]){const base=P.length/3;let cy=0,cz=0;for(let j=0;j<n;j++){cy+=P[(i*n+j)*3+1];cz+=P[(i*n+j)*3+2]}
+      P.push(xs[i],cy/n,cz/n);Cl.push(cap.r,cap.g,cap.b);
+      for(let j=0;j<n;j++){const o=(i*n+j)*3;P.push(P[o],P[o+1],P[o+2]);Cl.push(Cl[o],Cl[o+1],Cl[o+2])}
+      for(let j=0;j<n;j++){const p=base+1+j,q=base+1+(j+1)%n;if(f>0)I.push(base,q,p);else I.push(base,p,q)}}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('color',new T.Float32BufferAttribute(Cl,3));geo.setIndex(I);geo.computeVertexNormals();
+    g.add(new T.Mesh(geo,new T.MeshLambertMaterial({color:'#ffffff',vertexColors:true})))};
+  /* Thân xe */
+  loft(xsOf(X0,X1,.035,[X0+.015,X1-.015,-.35,.35,CAR.L-.35,CAR.L+.35]),x=>{
+    const b=bot(x),t=top(x),w=half(x),ay=arch(x),pts=[];
+    const pt=(zf,u)=>{let y=b+u*(t-b)+.03*(1-zf*zf)*u**4,c=PAINT;if(y<ay){y=ay;c=UNDER}else if(u<.01)c=UNDER;
+      else if(u<.17&&(x>3.47||x<-.79))c=INTAKE;return[y,zf*w,c]};
+    for(const[zf,u]of RS)pts.push(pt(zf,u));for(let i=RS.length-2;i>0;i--){const p=pt(RS[i][0],RS[i][1]);p[1]=-p[1];pts.push(p)}
+    return pts},PAINT);
+  /* Cabin: kính đen, mui và cột C cùng màu sơn, cột B đen bóng */
+  const G0=-.44,G1=2.24;
+  const gs=x=>{const t=top(x),yb=t-.05,hw=half(x);return{yb,hh:Math.max(roof(x)-yb,.012),wb:hw*.8,wt:.6*hw/.875}};
+  const GS=[[0,0],[0,1],[.3,1],[.6,1],[.82,1],[.9,.93],[.96,.75],[.99,.42],[1,0]];
+  loft(xsOf(G0,G1,.03,[-.123,-.117,-.063,-.057,.737,.743,.807,.813,1.617,1.623]),x=>{
+    const{yb,hh,wb,wt}=gs(x),pts=[];
+    const pt=(k)=>{const[s,f]=GS[k],z=k===0?0:k<=4?wb+(wt-wb)*s/.82:wt*f;
+      let c=GLASS;if(k>=2&&k<=4&&x<-.06)c=PAINT;else if(k>=2&&k<=4&&x>.74&&x<.81)c=PILLAR;else if(k>=5&&x>-.12&&x<1.62)c=PAINT;
+      return[yb+hh*s,z,c]};
+    for(let k=0;k<GS.length;k++)pts.push(pt(k));for(let k=GS.length-2;k>0;k--){const p=pt(k);p[1]=-p[1];pts.push(p)}
+    return pts},GLASS);
+  /* Viền chrome quanh kính hông */
+  const gz=(x,y)=>{const{yb,hh,wb,wt}=gs(x),s=(y-yb)/hh;return s<=.82?wb+(wt-wb)*Math.max(s,0)/.82:wt*(1-(1-.93)*Math.min((s-.82)/.08,1))};
+  const ribbon=(xs,f)=>{for(const sd of[-1,1]){const P=[],I=[];xs.forEach((x,i)=>{const[y0,y1]=f(x);P.push(x,y0,sd*(gz(x,y0)+.004),x,y1,sd*(gz(x,y1)+.004));
+      if(i){const a=2*i-2,b=2*i,c=2*i+1,d=2*i-1;I.push(...(sd>0?[a,b,c,a,c,d]:[a,c,b,a,d,c]))}});
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setIndex(I);geo.computeVertexNormals();g.add(new T.Mesh(geo,chrome))}};
+  ribbon(xsOf(-.05,2.12,.04,[]),x=>[top(x)-.031,top(x)-.012]);
+  ribbon(xsOf(-.05,1.92,.04,[]),x=>{const{yb,hh}=gs(x);return[yb+hh*.8,yb+hh*.845]});
+  /* Ảnh vẽ sẵn dùng chung cho mọi xe: lưới tản nhiệt, biển số, mâm */
+  const TX=buildCar3D.tx||(buildCar3D.tx={
+    grille:new T.CanvasTexture(canvas3D(256,72,c=>{c.fillStyle='#0b0d0f';c.beginPath();c.roundRect(3,3,250,66,16);c.fill();
+      c.fillStyle='#4a5056';for(let y=10;y<66;y+=9)for(let x=12+(y%18?4:0);x<246;x+=9){c.beginPath();c.arc(x,y,1.8,0,7);c.fill()}
+      c.strokeStyle='#d4dade';c.lineWidth=5;c.beginPath();c.roundRect(3,3,250,66,16);c.stroke();
+      c.fillStyle='#d4dade';c.fillRect(8,33,240,6);c.fillStyle='#0b0d0f';c.beginPath();c.arc(128,36,20,0,7);c.fill();
+      c.strokeStyle='#e8ecef';c.lineWidth=4;c.beginPath();c.arc(128,36,18,0,7);c.stroke()})),
+    plate:new T.CanvasTexture(canvas3D(256,56,c=>{c.fillStyle='#f4f4f0';c.fillRect(0,0,256,56);c.strokeStyle='#111';c.lineWidth=4;c.strokeRect(3,3,250,50);
+      c.fillStyle='#111';c.font='700 36px "Chakra Petch",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('51A-888.88',128,30)})),
+    rim:new T.CanvasTexture(canvas3D(128,128,c=>{c.fillStyle='#2a2e32';c.beginPath();c.arc(64,64,63,0,7);c.fill();c.strokeStyle='#c9cfd4';c.lineCap='round';
+      for(let i=0;i<5;i++)for(const o of[-.13,.13]){const a=i*2*Math.PI/5+o;c.lineWidth=7;c.beginPath();c.moveTo(64+Math.cos(a)*14,64+Math.sin(a)*14);c.lineTo(64+Math.cos(a+o*.6)*58,64+Math.sin(a+o*.6)*58);c.stroke()}
+      c.lineWidth=6;c.beginPath();c.arc(64,64,59,0,7);c.stroke();c.fillStyle='#c9cfd4';c.beginPath();c.arc(64,64,13,0,7);c.fill();c.fillStyle='#24282c';c.beginPath();c.arc(64,64,8,0,7);c.fill()}))});
+  for(const k in TX)TX[k].colorSpace=T.SRGBColorSpace;
+  const plane=(w,h,mat,x,y,z,ry)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.y=ry;g.add(m);return m};
+  /* Đầu xe: lưới tản nhiệt lớn có thanh ngang và logo tròn ở giữa, biển số bên dưới */
+  {const x=endX(.38,.57,1);box(.05,.21,.8,black,x-.01,.57,0);plane(.8,.225,L('#ffffff'),x+.016,.57,0,Math.PI/2).material.map=TX.grille;
+    plane(.47,.103,L('#ffffff'),endX(.25,.4,1)+.012,.4,0,Math.PI/2).material.map=TX.plate}
+  /* Cụm đèn ôm góc theo đúng mặt vỏ: mỗi đoạn đặt sát vỏ và xoay theo độ cong */
+  /* Dải đèn liền một mảnh bám sát mặt vỏ ở đầu (end=1) hoặc đuôi (end=-1) xe, từ độ lệch ngang z0 đến z1, cao từ y0 đến y1 */
+  const span=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
+  const lamp=(end,z0,z1,y0,y1,mat,out)=>{const out_=[];for(const sd of[-1,1]){const P=[],I=[],zs=span(z0,z1,14);
+      zs.forEach((z,i)=>{for(const y of[y0,y1])P.push(endX(z,y,end)+end*(out||.012),y,sd*z);if(i){const a=2*i-2;I.push(a,a+2,a+3,a,a+3,a+1)}});
+      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setIndex(I);geo.computeVertexNormals();
+      mat.side=T.DoubleSide;const m=new T.Mesh(geo,mat);g.add(m);out_.push(m)}return out_};
+  /* Đèn pha mảnh ôm góc, có dải LED trắng ở mép trên */
+  lamp(1,.36,.74,.6,.67,L('#2c3339'));lamp(1,.38,.7,.655,.668,B("#f4fbff"),.016);
+  /* Đuôi xe: đèn hậu nằm ngang ôm sang hông, nẹp chrome nối hai đèn, biển số */
+  const tail=B('#7a1c18');lamp(-1,.3,.82,.76,.84,tail);
+  {const x=endX(.25,.75,-1);box(.02,.022,.5,chrome,x-.008,.73,0);plane(.47,.103,L('#ffffff'),endX(.25,.58,-1)-.012,.58,0,-Math.PI/2).material.map=TX.plate}
+  const rev=lamp(-1,.24,.34,.71,.745,B('#ffffff'));
+  /* Xi nhan: góc ngoài đèn pha, đèn hậu và dải dưới vỏ gương */
+  const blink={},bF=lamp(1,.72,.8,.6,.645,B("#ffb000"),.016),bR=lamp(-1,.8,.86,.76,.84,B("#ffb000"),.016);
+  for(const sd of[-1,1])blink[sd]=[bF[sd>0?1:0],bR[sd>0?1:0]];
+  /* Gương chiếu hậu và tay nắm cửa */
+  for(const sd of[-1,1]){box(.12,.03,.1,black,2.0,.99,sd*.74);box(.14,.1,.2,L('#f3f5f5'),2.0,1.03,sd*.87);box(.03,.1,.19,black,1.935,1.03,sd*.87);
+    blink[sd].push(box(.05,.016,.15,B('#ffb000'),2.03,.978,sd*.88));
+    /* Khe cửa: cửa trước, cột B, cuối cửa sau */
+    for(const x of[1.96,.78,-.18]){const P=[],I=[],ys=span(Math.max(.3,arch(x)+.02),top(x)-.035,22);ys.forEach((y,i)=>{const z=sd*(sideHW(x,y)+.004);P.push(x-.006,y,z,x+.006,y,z);if(i){const a=2*i-2;I.push(...(sd>0?[a,a+1,a+3,a,a+3,a+2]:[a,a+3,a+1,a,a+2,a+3]))}});
+      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setIndex(I);geo.computeVertexNormals();g.add(new T.Mesh(geo,dark))}
+    for(const x of[.3,1.42])box(.13,.022,.02,chrome,x,.87,sd*(sideHW(x,.87)+.006))}
+  /* Hốc bánh xe tối màu để không nhìn xuyên qua gầm */
+  for(const x of[0,CAR.L])box(.72,.4,1.24,black,x,.47,0);
+  /* Biển TẬP LÁI trên nóc */
   {const cv=canvas3D(128,64,c=>{c.fillStyle='#1b63b8';c.fillRect(0,0,128,64);c.fillStyle='#fff';c.font='700 30px "Chakra Petch",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('TẬP LÁI',64,34)});
     const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;const sm=new T.MeshLambertMaterial({map:tx});box(.7,.24,.92,[sm,sm,L('#1b63b8'),sm,sm,sm],.66,1.58,0)}
-  for(const z of[-.6,.6])box(.04,.12,.34,B('#fff6c8'),3.51,.74,z);
-  const tail=B('#7a1c18');for(const z of[-.6,.6])box(.04,.13,.38,tail,-.81,.76,z);
-  const rev=[-.2,.2].map(z=>box(.04,.08,.16,B('#ffffff'),-.81,.6,z));
-  const blink={};for(const sd of[-1,1])blink[sd]=[box(.06,.08,.14,B('#ffb000'),3.48,.74,sd*.8),box(.06,.08,.14,B('#ffb000'),-.79,.76,sd*.8)];
-  const wheelG=new T.CylinderGeometry(.3,.3,.21,18);wheelG.rotateX(Math.PI/2);const hubG=new T.CylinderGeometry(.17,.17,.215,12);hubG.rotateX(Math.PI/2);
-  const front=[],hubM=L('#a7b0b6');
-  for(const[x,sd]of[[0,-1],[0,1],[CAR.L,-1],[CAR.L,1]]){const w=new T.Group();w.position.set(x,.3,sd*(CAR.wheelFace-CAR.tire/2));w.add(new T.Mesh(wheelG,dark),new T.Mesh(hubG,hubM));g.add(w);if(x)front.push(w)}
+  /* Bánh xe: lốp và mâm nhiều chấu, bánh trước bẻ theo vô lăng */
+  const wheelG=new T.CylinderGeometry(CAR.R,CAR.R,.21,24);wheelG.rotateX(Math.PI/2);
+  const rimG=new T.CircleGeometry(.215,28),rimM=new T.MeshLambertMaterial({map:TX.rim});
+  const front=[];
+  for(const[x,sd]of[[0,-1],[0,1],[CAR.L,-1],[CAR.L,1]]){const w=new T.Group();w.position.set(x,CAR.R,sd*(CAR.wheelFace-CAR.tire/2));
+    const rim=new T.Mesh(rimG,rimM);rim.position.z=sd*.107;if(sd<0)rim.rotation.y=Math.PI;w.add(new T.Mesh(wheelG,dark),rim);g.add(w);if(x)front.push(w)}
   g.traverse(o=>{o.renderOrder=100});
   return{g,front,tail,rev,blink};
 }
