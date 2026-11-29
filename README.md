@@ -18,6 +18,8 @@ Các liên kết sang trang hướng dẫn dùng đường dẫn không đuôi (
 
 Góc nhìn khoang lái vẽ bằng WebGL qua [three.js](https://threejs.org) (giấy phép MIT, bản rút gọn trong `vendor/`), chỉ tải khi vào khoang lái. Máy không có WebGL hoặc mở thẳng file `index.html` thì tự dùng cách vẽ canvas 2D.
 
+Góc nhìn từ ngoài xe dùng mẫu xe 3D [“Midsize luxury sedan”](https://sketchfab.com/3d-models/midsize-luxury-sedan-dab00c8791c34b6aab2130e68de6c2cb) của MaG80, giấy phép [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bản trong `vendor/car-sedan-1.glb` đã bỏ vô lăng, bóng đổ và ảnh nền, nén toạ độ; sơn, kính, đèn được thay bằng chất liệu riêng khi chạy. Tải mẫu lỗi thì dùng mẫu xe tự dựng bằng code.
+
 ## Pháp lý
 
 - [Điều khoản sử dụng](dieu-khoan.html)

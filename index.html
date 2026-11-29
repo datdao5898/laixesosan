@@ -1530,7 +1530,7 @@ function use3D(){
   if(G3D.state==='ready')return true;
   if(G3D.state==='idle'){
     G3D.state='loading';
-    import('./vendor/three-r187c.min.js').then(T=>{G3D.T=T;try{init3D();G3D.state='ready'}catch(e){G3D.state='off'}}).catch(()=>{G3D.state='off'});
+    import('./vendor/three-r187d.min.js').then(T=>{G3D.T=T;try{init3D();G3D.state='ready'}catch(e){G3D.state='off'}}).catch(()=>{G3D.state='off'});
   }
   return false;
 }
@@ -1548,6 +1548,7 @@ function init3D(){
   G3D.icam2=new T.PerspectiveCamera();
   for(const[name,w,h]of[['rear',512,144],['left',320,192],['right',320,192]]){const rt=new T.WebGLRenderTarget(w,h),M=G3D.mir[name];
     M.rt=rt;M.live=new T.MeshBasicMaterial({map:rt.texture})}
+  loadCar3D();
 }
 /* Độ cao mặt dốc: cộng dồn độ dốc slopeX theo trục x trong dải dốc của bản đồ đang dùng */
 function hillH(x,y){
@@ -1787,14 +1788,102 @@ function buildCar3D(){
   g.traverse(o=>{o.renderOrder=100});
   return{g,front,tail,rev,blink};
 }
+/* Xe tập lái dáng thật: mẫu "Midsize luxury sedan" của MaG80 (CC BY 4.0), đã bỏ ảnh nền và nén lại.
+   Tải ngầm sau khi bật 3D; chưa tải xong, máy không đọc được hoặc tải lỗi thì vẫn dùng mẫu xe tự dựng. */
+function loadCar3D(){
+  const T=G3D.T;if(!T.GLTFLoader||G3D.carTpl!==undefined)return;G3D.carTpl=null;
+  new T.GLTFLoader().load('./vendor/car-sedan-1.glb',gl=>{try{G3D.env=G3D.env||carEnv3D();G3D.carTpl=prepCar3D(gl.scene)}catch(e){G3D.carTpl=false}},undefined,()=>{G3D.carTpl=false});
+}
+/* Ảnh phản chiếu ngoài trời cho sơn, kính, mâm: trời xanh nhạt dần ra chân trời, mặt đất cỏ, mặt trời đúng hướng nắng của cảnh */
+function carEnv3D(){
+  const T=G3D.T,sc=new T.Scene(),g=new T.SphereGeometry(10,32,16),p=g.attributes.position,c=new T.Color(),cs=[];
+  const sky0=new T.Color('#e4eef2'),sky1=new T.Color('#5e94c8'),gr0=new T.Color('#8a937f'),gr1=new T.Color('#46553c');
+  for(let i=0;i<p.count;i++){const y=p.getY(i)/10;if(y>=0)c.copy(sky0).lerp(sky1,Math.min(y*1.5,1));else c.copy(gr0).lerp(gr1,Math.min(-y*4,1));cs.push(c.r,c.g,c.b)}
+  g.setAttribute('color',new T.Float32BufferAttribute(cs,3));
+  sc.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
+  const sun=new T.Mesh(new T.SphereGeometry(.7,12,8),new T.MeshBasicMaterial({color:new T.Color(8,7.4,6.4)}));sun.position.set(-4.4,7.8,-3.9);sc.add(sun);
+  const pm=new T.PMREMGenerator(G3D.r),rt=pm.fromScene(sc,.02);pm.dispose();return rt.texture;
+}
+/* Đưa mẫu về toạ độ của xe trong game: đầu xe theo trục x, gốc ở giữa cầu sau, tâm bánh cao đúng bán kính lốp,
+   phóng to thu nhỏ sao cho chiều dài cơ sở bằng xe mô phỏng. Bánh xe tách thành nhóm riêng quay quanh tâm bánh để bẻ lái. */
+function prepCar3D(root){
+  const T=G3D.T;root.updateMatrixWorld(true);
+  const parts=[];
+  root.traverse(o=>{if(!o.isMesh)return;const src=o.geometry.index?o.geometry.toNonIndexed():o.geometry,geo=new T.BufferGeometry();
+    for(const[k,n]of[['position',3],['normal',3],['uv',2]]){const a=src.attributes[k];if(!a)continue;const f=new Float32Array(a.count*n);
+      for(let i=0;i<a.count;i++){f[i*n]=a.getX(i);f[i*n+1]=a.getY(i);if(n>2)f[i*n+2]=a.getZ(i)}geo.setAttribute(k,new T.BufferAttribute(f,n))}
+    geo.applyMatrix4(o.matrixWorld);
+    const wheel=o.parent&&/^Wheel/.test(o.parent.name)?o.parent.name:null;
+    parts.push({mat:(o.material&&o.material.name)||'',wheel,geo})});
+  const bb=g=>{g.computeBoundingBox();return g.boundingBox.clone()};
+  const wb={},body=new T.Box3();
+  for(const p of parts)if(p.wheel)(wb[p.wheel]=wb[p.wheel]||new T.Box3()).union(bb(p.geo));else body.union(bb(p.geo));
+  const names=Object.keys(wb);if(names.length!==4)throw new Error('wheels');
+  const bc=body.getCenter(new T.Vector3()),sz=body.getSize(new T.Vector3()),ax=sz.x>sz.z?'x':'z';
+  const grill=parts.find(p=>p.mat==='Grill'),gc=bb((grill||parts[0]).geo).getCenter(new T.Vector3());
+  const f=new T.Vector3();f[ax]=Math.sign(gc[ax]-bc[ax])||1;
+  const rot=new T.Matrix4().makeRotationY(Math.atan2(f.z,f.x));
+  const C=names.map(n=>wb[n].getCenter(new T.Vector3()).applyMatrix4(rot)),mx=C.reduce((a,c)=>a+c.x,0)/4;
+  const fr=C.filter(c=>c.x>mx),re=C.filter(c=>c.x<=mx),avg=(L,k)=>L.reduce((a,c)=>a+c[k],0)/L.length;
+  const rx=avg(re,'x'),k=CAR.L/(avg(fr,'x')-rx),wy=avg(C,'y'),mz=avg(C,'z');
+  const M=new T.Matrix4().makeTranslation(0,CAR.R,0).multiply(new T.Matrix4().makeScale(k,k,k)).multiply(new T.Matrix4().makeTranslation(-rx,-wy,-mz)).multiply(rot);
+  for(const p of parts)p.geo.applyMatrix4(M);
+  const wheels={};names.forEach((n,i)=>{const c=wb[n].getCenter(new T.Vector3()).applyMatrix4(M);wheels[n]={c,front:c.x>CAR.L/2};
+    for(const p of parts)if(p.wheel===n)p.geo.translate(-c.x,-c.y,-c.z)});
+  const all=new T.Box3();for(const p of parts)if(!p.wheel)all.union(bb(p.geo));
+  return{parts,wheels,box:all};
+}
+/* Tách một khối thành hai nửa theo điều kiện trên tâm từng tam giác (ví dụ bên trái và bên phải) */
+function splitGeo3D(geo,test){
+  const T=G3D.T,p=geo.attributes.position,L=[[],[]];
+  for(let t=0;t<p.count;t+=3)L[test((p.getX(t)+p.getX(t+1)+p.getX(t+2))/3,(p.getY(t)+p.getY(t+1)+p.getY(t+2))/3,(p.getZ(t)+p.getZ(t+1)+p.getZ(t+2))/3)?1:0].push(t);
+  return L.map(list=>{const g=new T.BufferGeometry();for(const k in geo.attributes){const a=geo.attributes[k],n=a.itemSize,f=new Float32Array(list.length*3*n);
+      list.forEach((t,j)=>f.set(a.array.subarray(t*n,(t+3)*n),j*3*n));g.setAttribute(k,new T.BufferAttribute(f,n))}return g});
+}
+function buildRealCar3D(){
+  const T=G3D.T,tpl=G3D.carTpl,env=G3D.env,g=new T.Group();
+  const S=(o)=>new T.MeshStandardMaterial({envMap:env,...o}),B=c=>new T.MeshBasicMaterial({color:c});
+  const paint=new T.MeshPhysicalMaterial({color:'#d6dadd',roughness:.38,metalness:0,clearcoat:1,clearcoatRoughness:.06,envMap:env,envMapIntensity:1});
+  const M={CarPaint:paint,Plastic:S({color:'#16181b',roughness:.55}),Grill:S({color:'#1b1e22',roughness:.35,metalness:.6}),
+    Glass:S({color:'#0a0f14',roughness:.04,metalness:.25,envMapIntensity:1.4}),
+    LightGlass:new T.MeshPhysicalMaterial({color:'#dde4ea',roughness:0,transparent:true,opacity:.28,envMap:env,depthWrite:false}),
+    Rubber:S({color:'#141516',roughness:.88}),material:S({color:'#cfd4d8',roughness:.28,metalness:.9,envMapIntensity:1.2})};
+  const add=(geo,m,ro)=>{const o=new T.Mesh(geo,m);if(ro)o.renderOrder=ro;g.add(o);return o};
+  const tail=B('#7a1c18'),rev=[],blink={'-1':[],'1':[]};
+  const lamp=(on,off)=>({on,off});
+  for(const p of tpl.parts){if(p.wheel)continue;
+    if(p.mat==='LightR'){add(p.geo,tail);continue}
+    if(p.mat==='LightW'){const[rear,front]=splitGeo3D(p.geo,x=>x>CAR.L/2);add(front,B('#f2f7ff'));
+      const on=B('#ffffff'),off=S({color:'#9aa1a6',roughness:.2,metalness:.3});
+      for(const h of splitGeo3D(rear,(x,y,z)=>z>0)){const m=add(h,off);m.userData=lamp(on,off);rev.push(m)}continue}
+    if(p.mat==='LightO'){const on=B('#ffb000'),off=S({color:'#a86518',roughness:.3});
+      splitGeo3D(p.geo,(x,y,z)=>z>0).forEach((h,i)=>{const m=add(h,off);m.userData=lamp(on,off);blink[i?1:-1].push(m)});continue}
+    add(p.geo,M[p.mat]||M.Plastic,p.mat==='LightGlass'?101:0)}
+  /* Xi nhan sau: dải hổ phách ở mép ngoài cụm đèn hậu */
+  for(const part of tpl.parts.filter(p=>p.mat==='LightR'))for(const[h,i]of splitGeo3D(part.geo,(x,y,z)=>z>0).map((h,i)=>[h,i])){
+    h.computeBoundingBox();const b=h.boundingBox,sd=i?1:-1,z=sd>0?b.max.z-.05:b.min.z+.05;
+    const m=new T.Mesh(new T.BoxGeometry(.03,.05,.09),B('#ffb000'));m.position.set(b.min.x-.008,(b.min.y+b.max.y)/2,z);g.add(m);blink[sd].push(m)}
+  const front=[];
+  for(const[n,w]of Object.entries(tpl.wheels)){const grp=new T.Group();grp.position.copy(w.c);
+    for(const p of tpl.parts)if(p.wheel===n)grp.add(new T.Mesh(p.geo,M[p.mat]||M.Rubber));g.add(grp);if(w.front)front.push(grp)}
+  /* Biển TẬP LÁI trên nóc, giữa mui */
+  {const b=tpl.box,cv=canvas3D(128,64,c=>{c.fillStyle='#1b63b8';c.fillRect(0,0,128,64);c.fillStyle='#fff';c.font='700 30px "Chakra Petch",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('TẬP LÁI',64,34)});
+    const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;const sm=new T.MeshLambertMaterial({map:tx}),bl=new T.MeshLambertMaterial({color:'#1b63b8'});
+    const glass=tpl.parts.find(p=>p.mat==='Glass');glass.geo.computeBoundingBox();const gb=glass.geo.boundingBox;
+    const m=new T.Mesh(new T.BoxGeometry(.7,.24,.92),[sm,sm,bl,sm,sm,sm]);m.position.set((gb.min.x+gb.max.x)/2-.15,b.max.y+.11,0);g.add(m)}
+  g.traverse(o=>{if(!o.renderOrder)o.renderOrder=100});
+  return{g,front,tail,rev,blink,real:true};
+}
 function updateCar3D(c,t){
   const co=Math.cos(s.h),si=Math.sin(s.h),hR=hillH(s.x,s.y),hF=hillH(s.x+co*CAR.L,s.y+si*CAR.L);
   c.g.position.set(s.x,hR,s.y);c.g.rotation.set(0,-s.h,Math.atan2(hF-hR,CAR.L));
   const st=steerAngle(s);for(const w of c.front)w.rotation.y=-st;
   c.tail.color.set(s.brake>.05?'#ff2a1f':'#7a1c18');
-  for(const m of c.rev)m.visible=s.gear==='R';
+  /* Đèn của mẫu xe thật đổi chất liệu sáng/tắt; đèn của mẫu tự dựng thì ẩn hiện */
+  const lit=(m,v)=>{const u=m.userData;if(u.on)m.material=v?u.on:u.off;else m.visible=v};
+  for(const m of c.rev)lit(m,s.gear==='R');
   const on=(s.blink||s.hazard)&&Math.floor(t/380)%2===0;
-  for(const sd of[-1,1])for(const m of c.blink[sd])m.visible=!!(on&&(s.hazard||s.blink===sd));
+  for(const sd of[-1,1])for(const m of c.blink[sd])lit(m,!!(on&&(s.hazard||s.blink===sd)));
   c.sh.position.set(s.x+co*1.35,hR+.02,s.y+si*1.35);c.sh.rotation.y=-s.h;
 }
 /* Gộp các vật đứng yên có cùng chất liệu thành một khối: mỗi chất liệu chỉ còn một lệnh vẽ, đỡ tải cho bộ xử lý.
@@ -2096,6 +2185,8 @@ function prep3D(w,h,t,outside){
   const d=Math.round(dpr()*(G3D.q||1)*100)/100;if(r.getPixelRatio()!==d){r.setPixelRatio(d);G3D.w=0}
   if(G3D.w!==w||G3D.h!==h){r.setSize(w,h,false);G3D.w=w;G3D.h=h}
   update3D(W,t);
+  /* Mẫu xe thật tải xong thì thay vào chỗ mẫu tự dựng */
+  if(G3D.carTpl&&!W.car.real){const c=buildRealCar3D();c.sh=W.car.sh;c.g.userData.keep=true;W.sc.remove(W.car.g);W.sc.add(c.g);W.car=c}
   W.car.g.visible=W.car.sh.visible=outside;if(outside)updateCar3D(W.car,t);
   return W;
 }
@@ -2114,6 +2205,8 @@ function drawChase(t){
   r.setScissorTest(false);r.setViewport(0,0,w,h);r.clear();
   setCam3D(G3D.wcam,k,w,h,.3,1600,false);W.sky.position.copy(G3D.wcam.position);r.render(W.sc,G3D.wcam);
   c.clearRect(0,0,w,h);
+  /* Ghi công tác giả mẫu xe theo giấy phép CC BY 4.0 */
+  if(W.car.real){c.font='11px "Be Vietnam Pro",sans-serif';c.fillStyle='rgba(255,255,255,.55)';c.textAlign='right';c.textBaseline='bottom';c.fillText('Mẫu xe 3D: "Midsize luxury sedan" của MaG80 · CC BY 4.0',w-10,h-6)}
 }
 function render3D(w,h,wk,ki,mirs,t){
   const r=G3D.r,W=prep3D(w,h,t,false);
