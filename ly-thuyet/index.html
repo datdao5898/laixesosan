@@ -141,6 +141,8 @@ h1:focus,h2:focus{outline:none}
 .opt.mo{color:var(--dim)}
 .opt em{display:block;font-style:normal;font-weight:700;font-size:.9375rem}
 .opt.ok em{color:var(--ok)}.opt.no em{color:var(--no)}
+.vs{max-width:720px;margin:14px 0 0;padding:14px 16px;border-radius:10px;background:var(--soft);scroll-margin-bottom:150px}
+.vs p{margin:0}.vs p+p{margin-top:6px}
 .act{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:16px -16px 0;padding:0 16px max(12px,env(safe-area-inset-bottom));border-top:1.5px solid var(--line)}
 .fb{margin:0 -16px;padding:10px 16px;font-weight:600}
 .fb:empty{padding:0}
@@ -207,7 +209,7 @@ footer a{display:inline-block;padding:8px 0}
 
 <h2 id="loTrinh">Lộ trình học</h2>
 <!--LO-TRINH-->
-<details class="nhom" data-g="liet" open><summary><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#d0202e"/><rect x="10" y="19" width="28" height="10" rx="1" fill="#fff"/></svg><span class="nt"><b>Câu điểm liệt</b><small>Mỗi đề có 1 câu, sai là trượt</small></span><span class="nc">60 câu</span></summary><ul>
+<details class="nhom" data-g="liet" open><summary><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#d0202e"/><rect x="10" y="19" width="28" height="10" rx="1" fill="#fff"/></svg><span class="nt"><b>Câu điểm liệt</b><small>Mỗi đề có 1 câu, sai là trượt. Có giải thích từng câu</small></span><span class="nc">60 câu</span></summary><ul>
 <li><a href="#bai-liet-cam" data-r="19-28,30,32,52,197,254"><i class="ring"></i><b>Hành vi bị cấm, rượu bia, đua xe</b><span>15 câu</span></a></li>
 <li><a href="#bai-liet-mo-to" data-r="35,63-68,70-74,206,255,260"><i class="ring"></i><b>Đi mô tô: mũ bảo hiểm, chở người</b><span>15 câu</span></a></li>
 <li><a href="#bai-liet-nhuong" data-r="34,47,48,53,55,58,85-89,91-93,97,98,198,253"><i class="ring"></i><b>Nhường đường, vượt, quay đầu, lùi xe</b><span>18 câu</span></a></li>
@@ -269,9 +271,9 @@ footer a{display:inline-block;padding:8px 0}
 
 <h2>Câu hỏi thường gặp</h2>
 <details class="hoi"><summary>Đề 30 câu gồm những phần nào?</summary><p>8 câu quy định chung và quy tắc giao thông, 1 câu điểm liệt, 1 câu văn hóa giao thông, 1 câu kỹ thuật lái xe, 1 câu cấu tạo và sửa chữa, 9 câu biển báo, 9 câu sa hình và xử lý tình huống (Công văn 2262/CSGT-P5).</p></details>
-<details class="hoi"><summary>Câu điểm liệt là gì?</summary><p>Là câu về tình huống mất an toàn giao thông nghiêm trọng. Bộ 600 câu có 60 câu như vậy, mỗi đề có 1 câu. Sai câu này là không đạt, dù các câu khác đều đúng.</p></details>
+<details class="hoi"><summary>Câu điểm liệt là gì?</summary><p>Là câu về tình huống mất an toàn giao thông nghiêm trọng. Bộ 600 câu có 60 câu như vậy, mỗi đề có 1 câu. Sai câu này là không đạt, dù các câu khác đều đúng. Khi học, trang giải thích vì sao đúng cho cả 60 câu.</p></details>
 <details class="hoi"><summary>Học xong lý thuyết thì tập gì tiếp?</summary><p>Bạn có thể tập côn, ga, số và <a href="/sa-hinh/">11 bài sa hình hạng B</a> ngay trên <a href="/">sân tập mô phỏng</a>, cũng miễn phí.</p></details>
-<p class="dim small doc">Đây là công cụ ôn tập, không phải phần mềm sát hạch chính thức. Câu hỏi và đáp án lấy từ bộ 600 câu dùng cho sát hạch lái xe từ 01/6/2025; vài lỗi in trong bản gốc đã được sửa.</p>
+<p class="dim small doc">Đây là công cụ ôn tập, không phải phần mềm sát hạch chính thức. Câu hỏi và đáp án lấy từ bộ 600 câu dùng cho sát hạch lái xe từ 01/6/2025; vài lỗi in trong bản gốc đã được sửa. Lời giải thích câu điểm liệt do Sân Tập Số Sàn viết, căn cứ Luật Trật tự, an toàn giao thông đường bộ (văn bản hợp nhất năm 2026).</p>
 </div>
 
 <div id="app" hidden></div>
@@ -296,8 +298,10 @@ const KEY='lt600';let S={d:{},vt:{},de:null,kq:null,bai:'',xem:false,co:0,nen:''
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object')S={...S,...o}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
-let DB=null,Q=null,loading=null,P=null,tick=0;
-const load=()=>loading||(loading=fetch('/ly-thuyet/cau-hoi.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(j=>{DB=j;Q=new Map(j.cau.map(q=>[q.id,q]))}).catch(e=>{loading=null;throw e}));
+let DB=null,Q=null,GT={},loading=null,P=null,tick=0;
+/* Thiếu file giải thích thì trang vẫn chạy, chỉ không có phần "Vì sao" */
+const taiGT=()=>fetch('/ly-thuyet/giai-thich.json').then(r=>r.ok?r.json():null).then(j=>{if(j)GT=j.cau}).catch(()=>{});
+const load=()=>loading||(loading=Promise.all([fetch('/ly-thuyet/cau-hoi.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}),taiGT()]).then(([j])=>{DB=j;Q=new Map(j.cau.map(q=>[q.id,q]))}).catch(e=>{loading=null;throw e}));
 const idsOf=k=>DB.cau.filter(q=>k==='tat-ca'||(k==='liet'?q.diemLiet:k==='sai'?S.d[q.id]===0:q.chuong===+k)).map(q=>q.id);
 const dem=ids=>{let r=0,w=0;for(const i of ids)S.d[i]===1?r++:S.d[i]===0?w++:0;return{r,w,c:ids.length-r-w}};
 
@@ -338,8 +342,9 @@ const pic=q=>q.hinh?`<img class="pic${q.chuong<6?' vien':''}" src="/ly-thuyet/im
 function opts(q,ch,show){return q.dapAn.map((t,i)=>{const n=i+1,ok=show&&n===q.dung,no=show&&n===ch&&!ok;
   return `<button type="button" class="opt${ok?' ok':no?' no':show?' mo':''}" data-o="${n}" ${show?'disabled':`aria-pressed="${n===ch}"`}><u>${n}</u><span>${esc(t)}${ok?'<em>Đáp án đúng</em>':no?'<em>Bạn chọn câu này</em>':''}</span></button>`}).join('')}
 const sim=id=>{const l=LAI.find(l=>l[2].includes(id));return l?`<div class="row"><a class="btn" href="/?bai=${l[0]}">Lái thử bài ${l[1]}</a></div>`:''};
+const vs=id=>{const g=GT[id];return g?`<div class="vs"><p><b>Vì sao?</b> ${esc(g[0])}</p>${g[1]?`<p class="small dim">Căn cứ: ${esc(g[1])}, Luật Trật tự, an toàn giao thông đường bộ</p>`:''}</div>`:''};
 const preload=id=>{const q=Q.get(id);if(q&&q.hinh)new Image().src='/ly-thuyet/img/'+q.hinh};
-const review=(id,ch,dau)=>{const q=Q.get(id);return `<article class="rv"><p class="qno"><span>${dau}</span>${q.diemLiet?'<span class="liet">Câu điểm liệt</span>':''}${ch?'':'<span>Bỏ trống</span>'}</p><h3 class="q">${esc(q.cauHoi)}</h3>${pic(q).replace('<img','<img loading="lazy"')}<div class="opts">${opts(q,ch,true)}</div>${ch!==q.dung?sim(id):''}</article>`};
+const review=(id,ch,dau)=>{const q=Q.get(id);return `<article class="rv"><p class="qno"><span>${dau}</span>${q.diemLiet?'<span class="liet">Câu điểm liệt</span>':''}${ch?'':'<span>Bỏ trống</span>'}</p><h3 class="q">${esc(q.cauHoi)}</h3>${pic(q).replace('<img','<img loading="lazy"')}<div class="opts">${opts(q,ch,true)}</div>${vs(id)}${ch!==q.dung?sim(id):''}</article>`};
 const BACK='<a class="back" href="#">← Lộ trình học</a>';
 function shell(title,thi){
   app.innerHTML=`${BACK}<div class="top${thi?' dh':''}"><h1 tabindex="-1">${esc(title)}</h1>${thi?'<span class="clock" id="clock" role="timer"></span>':''}</div><div class="ticks" id="ticks" aria-hidden="true"></div><div class="run"><section>${thi?'':'<div class="seg" id="mode" role="group" aria-label="Cách học" style="max-width:340px;margin-bottom:18px"><button type="button" data-x="0">Tự trả lời</button><button type="button" data-x="1">Xem đáp án</button></div>'}<div id="card"></div><div class="act"><div class="fb" id="fb" role="status"></div><div class="nut"><button class="btn" id="prev" type="button">Trước</button><button class="btn" id="list" type="button" aria-expanded="false"></button><button class="btn" id="next" type="button">Câu sau</button></div></div></section><aside id="aside" aria-label="Danh sách câu"><div class="grid" id="grid" role="group" aria-label="Chọn câu"></div><div id="side"></div><p class="small dim may">Trên máy tính: phím 1 đến 4 để chọn, phím ← → để chuyển câu.</p><button class="btn dong" id="dong" type="button" style="width:100%;margin-top:10px">Đóng</button></aside></div>`;
@@ -399,7 +404,7 @@ const conCau=b=>b.ids.some(id=>S.d[id]===undefined);
 function baiSau(k){const i=BAI.findIndex(b=>b.k===k);return[...BAI.slice(i+1),...BAI.slice(0,i+1)].find(conCau)}
 function drawPractice(){
   const id=P.ids[P.i],q=Q.get(id),ch=P.tl[id],n=P.ids.length,show=!!ch||S.xem;
-  $('card').innerHTML=`<p class="qno"><span>Câu ${id}</span>${q.diemLiet?'<span class="liet">Câu điểm liệt</span>':''}</p><h2 class="q" tabindex="-1">${esc(q.cauHoi)}</h2>${pic(q)}<div class="opts">${opts(q,ch,show)}</div>${show?sim(id):''}`;
+  $('card').innerHTML=`<p class="qno"><span>Câu ${id}</span>${q.diemLiet?'<span class="liet">Câu điểm liệt</span>':''}</p><h2 class="q" tabindex="-1">${esc(q.cauHoi)}</h2>${pic(q)}<div class="opts">${opts(q,ch,show)}</div>${show?vs(id)+sim(id):''}`;
   $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!!+b.dataset.x===S.xem));
   const f=$('fb');f.className='fb'+(ch?ch===q.dung?' d':' s':'');f.textContent=ch?ch===q.dung?'Đúng rồi':`Chưa đúng, đáp án là số ${q.dung}`:'';
   $('prev').disabled=!P.i;$('next').textContent=P.i===n-1?'Kết thúc bài':'Câu sau';$('next').classList.toggle('main',show);
@@ -427,7 +432,7 @@ const cur=()=>inExam()?S.de:P&&!P.xong?P:null;
 const toTop=()=>{const t=app.querySelector('.top');if(t&&!t.classList.contains('dh'))t.scrollIntoView();else scrollTo(0,0)};
 function choose(n){
   const o=cur();if(!o)return;const id=o.ids[o.i],q=Q.get(id);if(n>q.dapAn.length)return;
-  if(o===P){if(P.tl[id]||S.xem)return;P.tl[id]=n;S.d[id]=n===q.dung?1:0;save();drawPractice();$('next').focus({preventScroll:true})}
+  if(o===P){if(P.tl[id]||S.xem)return;P.tl[id]=n;S.d[id]=n===q.dung?1:0;save();drawPractice();$('next').focus({preventScroll:true});app.querySelector('.vs')?.scrollIntoView({block:'nearest'})}
   else{o.tl[id]=n;save();drawExam();app.querySelector(`[data-o="${n}"]`).focus({preventScroll:true})}
 }
 function move(i){

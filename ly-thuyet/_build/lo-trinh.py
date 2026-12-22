@@ -12,7 +12,7 @@ SVG={
 'vanhoa':'<rect x="4" y="2" width="40" height="44" rx="4" fill="#0b62b4"/><rect x="10" y="8" width="28" height="28" fill="#fff"/><path d="M24 12v20M14 22h20" stroke="#d0202e" stroke-width="7"/>'}
 # (mã, tên, ghi chú, chương gồm trong nhóm, [(mã bài, tên bài, danh sách câu)])
 N=[
-('liet','Câu điểm liệt','Mỗi đề có 1 câu, sai là trượt',None,[
+('liet','Câu điểm liệt','Mỗi đề có 1 câu, sai là trượt. Có giải thích từng câu',None,[
  ('liet-cam','Hành vi bị cấm, rượu bia, đua xe','19-28,30,32,52,197,254'),
  ('liet-mo-to','Đi mô tô: mũ bảo hiểm, chở người','35,63-68,70-74,206,255,260'),
  ('liet-nhuong','Nhường đường, vượt, quay đầu, lùi xe','34,47,48,53,55,58,85-89,91-93,97,98,198,253'),
