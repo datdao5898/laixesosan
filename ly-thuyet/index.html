@@ -83,7 +83,7 @@ h1:focus,h2:focus{outline:none}
 .go+.go{border-top:3px solid #fff}
 .go svg{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:6.5;stroke-linejoin:miter}
 .go b{display:block;font-size:1.3rem;font-weight:700;line-height:1.25}
-.go span span{display:block;font-size:1rem}
+.go span span{display:block;font-size:1rem;text-wrap:balance}
 .go.first{background:var(--gold);color:#1d1600}
 .sign :focus-visible{outline-color:#fff;outline-offset:-7px}.go.first:focus-visible{outline-color:#1d1600}
 .pg{display:flex;height:12px;border-radius:6px;background:var(--soft);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
@@ -311,6 +311,7 @@ $('set').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 document.addEventListener('click',e=>{if($('set').open&&!$('set').contains(e.target))$('set').open=false});
 matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',()=>giaoDien(S));
 drawSet();
+addEventListener('pageshow',e=>{if(!e.persisted)return;try{const o=JSON.parse(localStorage.getItem(KEY))||{};S.co=o.co||0;S.nen=o.nen||''}catch(x){}giaoDien(S);drawSet()});
 
 /* Hộp hỏi lại */
 function ask(t,p,ok,no,fn){$('dlgT').textContent=t;$('dlgP').textContent=p;$('dlgOk').textContent=ok;$('dlgNo').textContent=no;$('dlgOk').onclick=()=>{$('dlg').close();fn()};$('dlg').showModal()}

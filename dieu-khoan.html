@@ -14,32 +14,30 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <meta name="description" content="Điều khoản sử dụng và miễn trừ trách nhiệm của Sân Tập Số Sàn, công cụ mô phỏng lái xe số sàn và sa hình hạng B.">
 <link rel="canonical" href="https://laixesosan.com/dieu-khoan">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#141a21">
-<style>
-:root{color-scheme:dark;--bg:#141a21;--panel:#1c242d;--line:#384552;--ink:#eef2f4;--dim:#9caab6;--amber:#ffb53d}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Be Vietnam Pro","Segoe UI",system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:40px 16px 64px}
-h1{font-size:28px;line-height:1.25;margin:0 0 6px}
-h2{font-size:19px;margin:32px 0 8px;color:var(--amber)}
-p,li{color:var(--ink)}
-.meta{color:var(--dim);font-size:14px;margin:0 0 24px}
-.note{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:8px;padding:14px 16px}
-a{color:var(--amber)}
-nav{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin-bottom:28px}
-footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:var(--dim);font-size:14px}
-</style>
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="/trang.css">
+<script>
+/* Nền và cỡ chữ người dùng đã chọn: đặt trước khi vẽ trang để không nháy màu */
+(function(){var o={};try{o=JSON.parse(localStorage.getItem('lt600'))||{}}catch(e){}
+window.giaoDien=function(o){var d=document.documentElement,toi=o.nen==='toi'||(o.nen==='may'&&matchMedia('(prefers-color-scheme:dark)').matches);
+d.dataset.nen=toi?'toi':'sang';d.style.fontSize=[100,112.5,125][o.co||0]+'%';
+var t=document.querySelector('meta[name=theme-color]');if(t)t.content=toi?'#141a21':'#ffffff'};
+giaoDien(o)})();
+</script>
 </head>
 <body>
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5GVTSRJW" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
+<header class="hd wrap"><a href="/">← Sân Tập Số Sàn</a></header>
 <main>
-<nav><a href="./">← Về Sân Tập Số Sàn</a><a href="chinh-sach-bao-mat.html">Chính sách bảo mật</a></nav>
 <h1>Điều khoản sử dụng</h1>
 <p class="meta">Cập nhật lần cuối: 06/11/2026</p>
 
-<p class="note">Sân Tập Số Sàn là <b>công cụ ôn tập</b>. Nó không phải phần mềm chính thức của Bộ Công an, Cục Cảnh sát giao thông, Bộ Giao thông vận tải hay bất kỳ trung tâm sát hạch nào, và không thay thế việc học lái với giáo viên, xe thật cùng quy định pháp luật hiện hành.</p>
+<p class="box">Sân Tập Số Sàn là <b>công cụ ôn tập</b>. Nó không phải phần mềm chính thức của Bộ Công an, Cục Cảnh sát giao thông, Bộ Giao thông vận tải hay bất kỳ trung tâm sát hạch nào, và không thay thế việc học lái với giáo viên, xe thật cùng quy định pháp luật hiện hành.</p>
 
 <h2>1. Chấp nhận điều khoản</h2>
 <p>Khi dùng trang này, bạn đồng ý với các điều khoản dưới đây. Nếu không đồng ý, vui lòng ngừng sử dụng.</p>
@@ -75,7 +73,8 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:v
 <h2>10. Liên hệ và góp ý</h2>
 <p>Nếu phát hiện lỗi hoặc nội dung chưa đúng quy định, vui lòng gửi góp ý tại <a href="https://github.com/datdao5898/laixesosan/issues">trang Issues trên GitHub</a>.</p>
 
-<footer>© 2026 Sân Tập Số Sàn · <a href="./">Trang chủ</a> · <a href="chinh-sach-bao-mat.html">Chính sách bảo mật</a></footer>
+<footer>© 2026 Sân Tập Số Sàn · <a href="/">Trang chủ</a> · <a href="/ly-thuyet/">Thi thử lý thuyết</a> · <a href="/huong-dan">Hướng dẫn</a> · <a href="/sa-hinh/">11 bài sa hình</a> · <a href="/dieu-khoan.html">Điều khoản sử dụng</a> · <a href="/chinh-sach-bao-mat.html">Chính sách bảo mật</a></footer>
 </main>
+<script src="/trang.js" defer></script>
 </body>
 </html>
