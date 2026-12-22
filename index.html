@@ -2515,11 +2515,11 @@ const ST={
  curve:{no:6,name:'Qua đường vòng quanh co',pose:{x:1.75,y:-2,h:HN,engine:true,gear:'N',hb:false},enter:frontIn(-1,5,-18,-13),exit:frontIn(24,31,-24,-19),lines:true,limit:120,
   text:'Đi trong vùng giới hạn, không đè vạch, hoàn thành trong 2 phút.',keys:['steer','bite','brake'],hl:['wheel'],zone:{x:27.75,y:-19,w:4.6,h:2}},
  doc:{no:7,name:'Ghép xe dọc vào nơi đỗ',pose:{x:24,y:-24.25,h:0,engine:true,gear:'N',hb:false},enter:frontIn(33,60,-30,-16),exit:frontIn(61,70,-30,-22),lines:true,limit:120,
-  text:'Tiến qua nơi đỗ, lùi đuôi xe vào khung bên phải. Cả thân xe nằm trong vạch và dừng lại thì có tín hiệu, rồi tiến ra đi tiếp.',keys:['steer','bite','brake'],hl:['wheel','clutch'],zone:{x:45,y:-19.6,w:2.8,h:5.8},
-  tick(st,dt){checkPark(st,dt,EX_DOC,()=>Math.sin(s.h)<-.85)},done(st){parkDone(st,'Ghép dọc')}},
+  text:'Đi cách mép phải 1 m. Vai ngang giữa chuồng: lái hết trái, tiến tới khi xe chéo 45°. Vào số lùi, lái hết phải, lùi chậm. Xe thẳng chuồng: trả lái, lùi tới khi đuôi cách vạch cuối nửa mét thì dừng, chờ tín hiệu.',keys:['steer','bite','brake'],hl:['wheel','clutch'],zone:{x:45,y:-19.6,w:2.8,h:5.8},
+  tick(st,dt){checkPark(st,dt,EX_DOC,()=>Math.sin(s.h)<-.85);parkCoach(st,'doc')},done(st){parkDone(st,'Ghép dọc')}},
  ngang:{no:8,name:'Ghép xe ngang vào nơi đỗ',pose:{x:55,y:-24.25,h:0,engine:true,gear:'N',hb:false},enter:frontIn(62,95,-30,-16),exit:frontIn(86,94,-40,-31),lines:true,limit:120,
-  text:'Tiến qua nơi đỗ, lùi chếch vào khung bên phải rồi trả lái để xe nằm song song với lề. Dừng có tín hiệu rồi đi tiếp.',keys:['steer','bite','brake'],hl:['wheel','clutch'],zone:{x:71.7,y:-21.2,w:7.4,h:2.6},
-  tick(st,dt){checkPark(st,dt,EX_NGANG,()=>Math.cos(s.h)>.9)},done(st){parkDone(st,'Ghép ngang')}},
+  text:'Đi cách mép phải 1 m. Gương phải thấy vạch đầu khung ngang đuôi xe: dừng. Lùi lái hết phải tới khi gương ngang vạch đầu khung: trả lái, lùi thẳng. Góc đuôi cách vạch trong 1 m: lái hết trái tới khi xe thẳng, dừng.',keys:['steer','bite','brake'],hl:['wheel','clutch'],zone:{x:71.7,y:-21.2,w:7.4,h:2.6},
+  tick(st,dt){checkPark(st,dt,EX_NGANG,()=>Math.cos(s.h)>.9);parkCoach(st,'ngang')},done(st){parkDone(st,'Ghép ngang')}},
  rail:{no:9,name:'Tạm dừng ở chỗ có đường sắt chạy qua',pose:{x:76,y:-43.75,h:HW,engine:true,gear:'N',hb:false},enter:frontIn(61,80,-48,-38),exit:frontIn(42,50,-48,-38),
   text:'Dừng cách vạch không quá 0,5 m, rồi đi qua đường sắt.',keys:['brake','clutch'],hl:['brake','clutch'],zone:{x:60.25,y:-43.75,w:.5,h:3.5},
   tick(st,dt){checkStop(st,dt,frontPt()[0]-60,d=>stopResult(d,'Đường sắt'))},
@@ -2559,6 +2559,26 @@ function checkPark(st,dt,b,headingOk){
       lesson.zone=null;
     }
   }else st.p=0;
+}
+/* Nhắc mốc ghép xe theo cách giáo viên dạy, chỉ khi tập riêng từng bài (thi thử đủ bài thì không nhắc).
+   Mốc đã thử trên mô hình xe này: đi cách mép phải 0,6 đến 1,4 m, dừng sớm hoặc muộn 0,3 m vẫn vào khung, bánh không đè vạch. */
+function parkCoach(st,k){
+  if(exam.full)return;
+  const c=Math.cos(s.h),n=Math.sin(s.h),P=(a,b=0)=>[s.x+a*c-b*n,s.y+a*n+b*c],deg=s.h*180/Math.PI,ph=st.ph||0;
+  const tell=(m,next)=>{st.ph=next;say(m,'good','park'+k+next);coachT=performance.now()+6000};
+  if(k==='doc'){
+    if(st.parked){if(ph<5)tell('Tiến thẳng ra. Vai qua vạch đầu chuồng khoảng 1 m thì đánh hết lái phải.',5);else if(ph===5&&P(EYE.x)[1]<-23.5)tell('Đánh hết lái phải, xe thẳng đường thì trả lái.',6);return}
+    if(ph===0&&s.v>0&&P(EYE.x)[0]>=(EX_DOC.x0+EX_DOC.x1)/2)tell('Vai ngang giữa chuồng: đánh hết lái trái, tiến chậm.',1);
+    else if(ph===1&&deg<=-42)tell('Xe chéo 45°: dừng, vào số lùi, đánh hết lái phải rồi lùi chậm.',2);
+    else if(ph===2&&s.v<0&&deg<=-86)tell('Xe đã thẳng chuồng: trả thẳng lái, lùi thẳng.',3);
+    else if(ph===3&&P(-CAR.rear)[1]>=EX_DOC.y1-.6)tell('Đuôi xe cách vạch cuối khoảng nửa mét: dừng hẳn.',4);
+  }else{
+    if(st.parked){if(ph<5)tell('Đánh hết lái trái, tiến chậm ra. Xe chéo 45° thì trả lái.',5);return}
+    if(ph===0&&s.v>0&&P(-CAR.rear)[0]>=EX_NGANG.x1)tell('Vạch đầu khung ngang đuôi xe: dừng, vào số lùi, đánh hết lái phải.',1);
+    else if(ph===1&&s.v<0&&P(2)[0]<=EX_NGANG.x1)tell('Gương phải ngang vạch đầu khung: trả thẳng lái, lùi thẳng.',2);
+    else if(ph===2&&s.v<0&&P(-CAR.rear,CAR.width/2)[1]>=EX_NGANG.y1-1)tell('Góc đuôi cách vạch trong 1 m: đánh hết lái trái.',3);
+    else if(ph===3&&deg>=-3)tell('Xe đã thẳng: trả lái, dừng hẳn.',4);
+  }
 }
 /* TT 12/2025: thân xe đã nằm trọn trong khu vực ghép mà không có tín hiệu kết thúc thì trừ 5 điểm; hết bài vẫn chưa vào được thì đình chỉ */
 function parkDone(st,n){if(st.parked)return;if(st.inside)deduct(5,`${n}: ghép xe không đúng vị trí, không có tín hiệu báo kết thúc`);else dq(`${n}: chưa ghép được xe vào nơi đỗ`)}
