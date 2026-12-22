@@ -7,5 +7,8 @@
 /favicon.svg
   Cache-Control: public, max-age=604800
 
+/ly-thuyet/img/*
+  Cache-Control: public, max-age=604800
+
 /vendor/*
   Cache-Control: public, max-age=2592000

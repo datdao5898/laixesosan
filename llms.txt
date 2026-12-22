@@ -8,6 +8,7 @@ Người học tập các thao tác côn, ga, phanh, phanh tay, cần số 5 c�
 
 - [Sân Tập Số Sàn (ứng dụng)](https://laixesosan.com/): mô phỏng lái xe, chọn bài tập hoặc thi thử sa hình đủ bài
 - [Hướng dẫn và câu hỏi thường gặp](https://laixesosan.com/huong-dan): cách tập số sàn, điểm bám là gì, danh sách 11 bài sa hình hạng B, các lỗi bị trừ điểm, phím điều khiển
+- [Thi thử lý thuyết hạng B](https://laixesosan.com/ly-thuyet/): đề 30 câu trong 20 phút từ bộ 600 câu của Cục CSGT, ôn theo chương, 60 câu điểm liệt, tự lưu câu sai
 
 ## Hướng dẫn từng bài sa hình hạng B
 

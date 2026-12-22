@@ -7,6 +7,7 @@ Mô phỏng lái ô tô số sàn và 11 bài sa hình sát hạch hạng B, ch�
 - Tập côn, ga, phanh, điểm bám, lên xuống số, phanh tay.
 - Luyện từng bài thi hoặc thi đủ sa hình (18 phút, 100 điểm, đạt từ 80).
 - Barem trừ điểm và danh mục bài theo Thông tư 12/2025/TT-BCA (thay cho Thông tư 05/2024/TT-BGTVT từ 01/3/2025).
+- Thi thử lý thuyết hạng B từ bộ 600 câu (`ly-thuyet/`). Dữ liệu tách từ PDF gốc bằng `ly-thuyet/_build/tach-600-cau.py`, kiểm tra bằng `kiem-tra.py`.
 
 > Đây là công cụ ôn tập, không phải phần mềm chính thức và không thay thế quy định cũng như sân thi thật.
 
