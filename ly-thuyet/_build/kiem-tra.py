@@ -9,7 +9,7 @@ ck([q['id'] for q in C]==list(range(1,601)),'thiếu/lệch số câu')
 ck([sum(q['chuong']==k for q in C) for k in range(1,7)]==[180,25,58,37,185,115],'số câu theo chương')
 ck(sum(q.get('diemLiet',False) for q in C)==60,'60 điểm liệt')
 G=json.load(open(D+'/giai-thich.json',encoding='utf-8'))['cau']
-ck({q['id'] for q in C if q.get('diemLiet')}<=set(map(int,G)),'câu điểm liệt thiếu giải thích')
+ck({q['id'] for q in C}==set(map(int,G)),'câu thiếu giải thích: %s'%sorted({q['id'] for q in C}-set(map(int,G))))
 ck(set(map(int,G))<=set(range(1,601)) and all(len(g)==2 and 40<=len(g[0])<=260 for g in G.values()),'giải thích sai dạng')
 for q in C:
     ck(2<=len(q['dapAn'])<=4 and 1<=q['dung']<=len(q['dapAn']),f"{q['id']} đáp án")
