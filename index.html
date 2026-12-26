@@ -1614,12 +1614,12 @@ function pushPrism(pos,col,q,hgt,c){
 function curbRuns3D(){
   const runs=[],bays=[];
   for(const st of STRIPS){const cap=st.cap||[0,0],e0=cap[0]?st.w/2:0,e1=cap[1]?st.w/2:0;
-    for(const k of[1,-1])runs.push(offsetLine(st.p,k*(st.w/2+CURB/2),e0+CURB,e1+CURB))}
+    for(const k of[1,-1])runs.push(offsetLine(st.p,k*(st.w/2+CURB/2),e0+CURB,e1+CURB));
+    if(st.end)runs.push(endCurb(st))}
   for(const f of FILLETS)runs.push(filletArc(f,f[4]-CURB/2));
-  for(const b of[EX_DOC,EX_NGANG]){const h=CURB/2,g=.2;
-    /* Hai cạnh dọc dừng trước cạnh đáy để góc ô không có hai khối chồng lên nhau */
-    bays.push([[b.x0-g-h,b.y0],[b.x0-g-h,b.y1+g]],[[b.x0-g-CURB,b.y1+g+h],[b.x1+g+CURB,b.y1+g+h]],[[b.x1+g+h,b.y1+g],[b.x1+g+h,b.y0]])}
-  const out=[],G=.2+CURB,mouth=(x,y)=>[EX_DOC,EX_NGANG].some(b=>x>b.x0-G&&x<b.x1+G&&y>b.y0-.1&&y<b.y1);
+  /* Hai cạnh dọc dừng trước cạnh đáy để góc ô không có hai khối chồng lên nhau */
+  for(const b of[EX_DOC,EX_NGANG])bays.push(...bayWalls(b,.2+CURB/2,.2,.2+CURB));
+  const out=[],G=.2+CURB,mouth=(x,y)=>[EX_DOC,EX_NGANG].some(b=>b.open==='w'?y>b.y0-G&&y<b.y1+G&&x>b.x0-.1&&x<b.x1:x>b.x0-G&&x<b.x1+G&&y>b.y0-.1&&y<b.y1);
   for(const p of[...runs,...bays]){let acc=0;const own=bays.includes(p),keep=(x,y)=>examOutside(x,y)>-.05&&(own||!mouth(x,y));
     for(let i=1;i<p.length;i++){const[a,b]=p[i-1],[c,d]=p[i],l=Math.hypot(c-a,d-b);if(!l)continue;let t=0;
       while(t<l-1e-9){const ph=(acc+t)%1,t1=Math.min(l,t+1-ph),red=Math.floor(acc+t+1e-6)%2===0;
@@ -1628,7 +1628,7 @@ function curbRuns3D(){
         const w=[.5,n/2,n-.5].map(k=>keep(...at(k))),same=w[0]===w[1]&&w[1]===w[2];
         if(same){if(w[0])out.push([gLine(...at(0),...at(n),CURB),red])}
         else for(let k=0,k0=-1;k<=n;k++){const on=k<n&&keep(...at(k+.5));
-          if(on&&k0<0)k0=k;else if(!on&&k0>=0){out.push([gLine(...at(k0),...at(k),CURB),red]);k0=-1}}
+          if(on&&k0<0)k0=k;else if(!on&&k0>=0){if(k-k0>1)out.push([gLine(...at(k0),...at(k),CURB),red]);k0=-1}}
         t=t1}
       acc+=l}}
   return out;
@@ -2278,7 +2278,16 @@ const SPEED_MAX=24,RPM_MAX=4000,TOTAL_LIMIT=18*60,HW=Math.PI,HS=Math.PI/2,HN=-Ma
    vạch dừng đường sắt cách ray 5 m, bài thay đổi số trên đoạn thẳng dài hơn 100 m. Xe chỉ cắt ngang làn khác ở ngã tư có đèn.
    Toạ độ: x tăng về phía đông, y tăng về phía nam (như trên màn hình). Đường chính rộng 7 m hai làn, xe đi làn bên phải. */
 const CURB=.35;
-const EX_DOC={x0:43.6,x1:46.4,y0:-22.5,y1:-16.7},EX_NGANG={x0:68,x1:75.4,y0:-22.5,y1:-19.9};
+/* Ô đỗ: open là phía mở ra đường ('w' phía tây, 'n' phía bắc). Ghép dọc nằm bên trái một nhánh cụt như các trường dạy:
+   xe rẽ phải vào nhánh, chuồng ở bên trái phía người lái, ra chuồng đánh hết lái phải là về lại đường chính. */
+const EX_DOC={x0:43.5,x1:49.3,y0:-13.4,y1:-10.6,open:'w'},EX_NGANG={x0:68,x1:75.4,y0:-22.5,y1:-19.9,open:'n'};
+/* Vạch vàng cuối chuồng dọc: hai bánh sau qua vạch này là cả xe đã nằm trong chuồng */
+const DOC_YELLOW=EX_DOC.x0+4.15;
+/* Toạ độ riêng của ô: a dọc theo cửa ô, d chiều sâu tính từ cửa vào. L là bề ngang cửa, D là chiều sâu */
+const bayDim=b=>b.open==='w'?[b.y1-b.y0,b.x1-b.x0]:[b.x1-b.x0,b.y1-b.y0];
+const bayPt=(b,a,d)=>b.open==='w'?[b.x0+d,b.y0+a]:[b.x0+a,b.y0+d];
+/* Ba cạnh kín của ô, cách mép ô một khoảng o; m là phần cạnh dọc kéo quá cạnh đáy, e là phần cạnh đáy kéo quá hai bên */
+const bayWalls=(b,o,m,e)=>{const[L,D]=bayDim(b);return[[[-o,0],[-o,D+m]],[[-e,D+o],[L+e,D+o]],[[L+o,D+m],[L+o,0]]].map(l=>l.map(([a,d])=>bayPt(b,a,d)))};
 /* Đèn đặt ở góc phải phía bên kia ngã tư để người lái dừng ở vạch vẫn nhìn thấy */
 const LIGHT_POS=[-8.6,-4.9],STOP_LIGHT=8.5;
 const D2R=Math.PI/180;
@@ -2289,6 +2298,8 @@ const STRIPS=[
   {w:7,p:[[-88,0],[88,0]]},
   {w:7,p:[[0,-16],[0,36]]},
   {w:7,p:[[26,-16],[26,-20],...arcPts(32,-20,6,180*D2R,270*D2R),[88,-26]]},
+  /* Nhánh cụt vào bài ghép dọc; end: có bó vỉa chặn cuối đường */
+  {w:7,end:true,p:[[40,-26],[40,-5]]},
   /* Đường vòng vuông góc: ba đoạn nối nhau bằng góc vuông */
   {w:4.25,lw:3.85,cap:[0,1],p:[[16,37.75],[24,37.75]]},
   {w:4.25,lw:3.85,cap:[1,1],p:[[24,37.75],[24,29.15]]},
@@ -2297,7 +2308,7 @@ const STRIPS=[
   {w:5,lw:4.6,p:[[1.75,-16],...arcPts(8.25,-16,6.5,Math.PI,2*Math.PI),...arcPts(21.25,-16,6.5,Math.PI,0)]},
 ];
 /* Bo góc ở ngã tư và ngã ba: [góc x, góc y, hướng x, hướng y, bán kính] */
-const FILLETS=[[3.5,-3.5,1,-1,6],[-3.5,-3.5,-1,-1,6],[3.5,3.5,1,1,6],[-3.5,3.5,-1,1,6],[-84.5,-3.5,1,-1,5],[-84.5,3.5,1,1,5],[84.5,-3.5,-1,-1,5],[84.5,3.5,-1,1,5],[84.5,-22.5,-1,1,5],[-3.5,32.5,-1,-1,5],[3.5,32.5,1,-1,5]];
+const FILLETS=[[3.5,-3.5,1,-1,6],[-3.5,-3.5,-1,-1,6],[3.5,3.5,1,1,6],[-3.5,3.5,-1,1,6],[-84.5,-3.5,1,-1,5],[-84.5,3.5,1,1,5],[84.5,-3.5,-1,-1,5],[84.5,3.5,-1,1,5],[84.5,-22.5,-1,1,5],[36.5,-22.5,-1,1,4.5],[43.5,-22.5,1,1,7.5],[-3.5,32.5,-1,-1,5],[3.5,32.5,1,-1,5]];
 /* Vạch giới hạn trắng của hình quanh co và vuông góc, cách mép bó vỉa 0,1 m */
 const EX_LINES=(()=>{const d=1.975,o=[],PI=Math.PI;
   o.push([[16,37.75+d],[24+d,37.75+d],[24+d,29.15+d],[32.6,29.15+d]],[[16,37.75-d],[24-d,37.75-d],[24-d,29.15-d],[32.6,29.15-d]]);
@@ -2316,11 +2327,13 @@ function examOutside(x,y){
     /* Đầu và cuối dải là mép cắt vuông, các chỗ nối bên trong dùng khoảng cách tới đoạn thẳng để mép ngoài chỗ cong liền mạch */
     const dd=o.f0&&t<0?Math.max(n-o.w/2,-t-o.e0):o.f1&&t>l?Math.max(n-o.w/2,t-l-o.e1):Math.hypot(x-a-ux*Math.max(0,Math.min(l,t)),y-b-uy*Math.max(0,Math.min(l,t)))-o.w/2;if(dd<best)best=dd}
   for(const[cx,cy,sx,sy,R]of FILLETS){const u=(x-cx)*sx,v=(y-cy)*sy;if(u>=0&&u<=R&&v>=0&&v<=R){const dd=R-Math.hypot(x-cx-sx*R,y-cy-sy*R);if(dd<best)best=dd}}
-  /* Ô đỗ mở về phía đường (cạnh y0): kéo dài 0,1 m vào lòng đường để chỗ giáp nhau không bị tính là vạch */
-  for(const b of[EX_DOC,EX_NGANG]){const dx=Math.max(b.x0-x,x-b.x1),dy=Math.max(b.y0-.1-y,y-b.y1),d=Math.max(dx,dy);if(d<best)best=d}
+  /* Ô đỗ kéo dài 0,1 m từ cửa ô vào lòng đường để chỗ giáp nhau không bị tính là vạch */
+  for(const b of[EX_DOC,EX_NGANG]){const w=b.open==='w'?.1:0,n=b.open==='n'?.1:0,dx=Math.max(b.x0-w-x,x-b.x1),dy=Math.max(b.y0-n-y,y-b.y1),d=Math.max(dx,dy);if(d<best)best=d}
   return best;
 }
 const P0=q=>[q[0],q[1],0];
+/* Bó vỉa chắn ngang cuối nhánh cụt */
+const endCurb=st=>{const n=st.p.length,[a,b]=st.p[n-2],[c,d]=st.p[n-1],l=Math.hypot(c-a,d-b),ux=(c-a)/l,uy=(d-b)/l,x=c+ux*CURB/2,y=d+uy*CURB/2,w=st.w/2;return[[x-uy*w,y+ux*w],[x+uy*w,y-ux*w]]};
 /* Dải quad theo một đường gấp khúc: ext0/ext1 kéo dài hai đầu, chỗ nối kéo dài vừa đủ để không hở */
 function polyQuads(p,w,ext0,ext1){const o=[];
   const jt=j=>{const[x0,y0]=p[j-1],[x1,y1]=p[j],[x2,y2]=p[j+1];const t=Math.abs(Math.atan2((x1-x0)*(y2-y1)-(y1-y0)*(x2-x1),(x1-x0)*(x2-x1)+(y1-y0)*(y2-y1)));return Math.min(w/2,w/2*Math.tan(t/2))+.02};
@@ -2359,17 +2372,17 @@ function examMarks(){
   const ties=[];for(let y=-45.6;y<=-38.4;y+=.9)ties.push(gLine(53.08,y,55.48,y,.25));
   /* Vạch tim đường đứt quãng, tránh ngã tư, ngã ba và các bài */
   const nogo=[[0,0,11],[-88,0,10],[88,0,10],[88,-26,8],[0,36,10],[26,-16,2]];
-  const skip=(x,y)=>nogo.some(([a,b,r])=>Math.abs(x-a)<r&&Math.abs(y-b)<r)||(x>-60&&x<-4&&y>31&&y<41)||(x>50&&x<58&&y<-35);
+  const skip=(x,y)=>nogo.some(([a,b,r])=>Math.abs(x-a)<r&&Math.abs(y-b)<r)||(x>-60&&x<-4&&y>31&&y<41)||(x>50&&x<58&&y<-35)||(x>34&&x<46&&y>-30&&y<-4);
   for(const st of STRIPS)if(st.w===7)white.push(...dashQuads(st.p,.15,3,3,skip));
   /* Mũi tên */
-  for(const[x,y,h,k]of[[20,-1.75,Math.PI,'r'],[24,1.75,0,'s'],[75,-43.75,Math.PI,'s'],[32,-24.25,0,'s'],[-89.75,-15,Math.PI/2,'s'],[89.75,10,-Math.PI/2,'s'],[50,29.15,0,'s'],[-30,1.75,0,'s'],[1.75,18,-Math.PI/2,'s']])white.push(...arrowPolys(x,y,h,k));
+  for(const[x,y,h,k]of[[20,-1.75,Math.PI,'r'],[24,1.75,0,'s'],[75,-43.75,Math.PI,'s'],[32.5,-24.25,0,'r'],[-89.75,-15,Math.PI/2,'s'],[89.75,10,-Math.PI/2,'s'],[50,29.15,0,'s'],[-30,1.75,0,'s'],[1.75,18,-Math.PI/2,'s']])white.push(...arrowPolys(x,y,h,k));
   /* Vạch giới hạn của hình */
   for(const p of EX_LINES)white.push(...polyQuads(p,.1,0,0));
-  for(const b of[EX_DOC,EX_NGANG]){const e=.05;white.push(gLine(b.x0-e,b.y0,b.x0-e,b.y1+.1,.1),gLine(b.x0-.1,b.y1+e,b.x1+.1,b.y1+e,.1),gLine(b.x1+e,b.y1+.1,b.x1+e,b.y0,.1))}
+  for(const b of[EX_DOC,EX_NGANG])for(const[p,q]of bayWalls(b,.05,.1,.1))white.push(gLine(...p,...q,.1));
   /* Ô đỗ: nền đường và bó vỉa ba phía, phía mở là phía giáp đường */
   const bayRoad=[],bayW=[],bayR=[],h=CURB/2,g=.2;
-  for(const b of[EX_DOC,EX_NGANG]){bayRoad.push(gRect(b.x0-g,b.y0-.4,b.x1+g,b.y1+g));
-    for(const p of[[[b.x0-g-h,b.y0],[b.x0-g-h,b.y1+g+CURB]],[[b.x0-g-CURB,b.y1+g+h],[b.x1+g+CURB,b.y1+g+h]],[[b.x1+g+h,b.y1+g+CURB],[b.x1+g+h,b.y0]]]){bayW.push(gLine(p[0][0],p[0][1],p[1][0],p[1][1],CURB));bayR.push(...dashQuads(p,CURB,1,1))}}
+  for(const b of[EX_DOC,EX_NGANG]){const[L,D]=bayDim(b),[x0,y0]=bayPt(b,-g,-.4),[x1,y1]=bayPt(b,L+g,D+g);bayRoad.push(gRect(x0,y0,x1,y1));
+    for(const p of bayWalls(b,g+h,g+CURB,g+CURB)){bayW.push(gLine(...p[0],...p[1],CURB));bayR.push(...dashQuads(p,CURB,1,1))}}
   const chev=[],hd=HILL_EXAM.dir;for(const[a,b,dir]of[[HILL_EXAM.up[0],HILL_EXAM.up[1],hd],[HILL_EXAM.down[0],HILL_EXAM.down[1],-hd]])for(let x=a+1;x<b;x+=3)chev.push(gLine(x-dir,32.9,x+dir*.5,36,.28),gLine(x+dir*.5,36,x-dir,39.1,.28));
   return[
     ['#3b4045',bayRoad],['#eceee8',bayW],['#c8423a',bayR],
@@ -2379,6 +2392,7 @@ function examMarks(){
     ['#6b5a44',ties],['#c9ced1',rail],
     ['#cdb88a',[gRect(8,38.265,12.3,38.665)]],
     ['#f4f5f0',white],
+    ['#ffc61a',[gLine(DOC_YELLOW,EX_DOC.y0,DOC_YELLOW,EX_DOC.y1,.16)]],
   ];
 }
 /* Dốc 10% ngay sau vạch người đi bộ, đi về hướng đông là lên dốc. Chân dốc ở x = -46, vạch dừng cách chân dốc 6 m */
@@ -2392,6 +2406,7 @@ function buildExamG3(){
     road.push(...polyQuads(st.p,w,e0,e1));
     white.push(...polyQuads(st.p,w+CURB*2,e0+CURB,e1+CURB));
     for(const k of[1,-1])red.push(...dashQuads(offsetLine(st.p,k*(w/2+CURB/2),e0+CURB,e1+CURB),CURB,1,1));
+    if(st.end)red.push(...dashQuads(endCurb(st),CURB,1,1));
   }
   for(const f of FILLETS){const a=filletArc(f,f[4]),c=filletArc(f,f[4]-CURB/2);
     road.push([[f[0],f[1],0],...a.map(P0)]);
@@ -2400,8 +2415,8 @@ function buildExamG3(){
   EX_BASE={white,red,road};
   EX_G3=[['#eceee8',white],['#c8423a',red],['#3b4045',road],...EX_MARKS].map(([c,p])=>[c,polysWithBox(p)]);
 }
-const EX_SIGNS=[[-60,42,'2'],[-48,42,'3'],[5,42,'4'],[12,-5.6,'5'],[-5.6,-12,'6'],[38,-19.5,'7'],[64,-19.5,'8'],[64,-47.6,'9'],[38,-47.6,'10'],[36,5.6,'11']];
-const EX_LABELS=[[-73,44.5,'XUẤT PHÁT'],[-55,44.5,'NGƯỜI ĐI BỘ'],[-31,44.5,'DỐC 10%'],[7,44.5,'VỆT BÁNH XE'],[28,44.5,'VÒNG VUÔNG GÓC'],[24,-7,'NGÃ TƯ'],[8,-28,'QUANH CO'],[45,-14.5,'GHÉP DỌC'],[71,-17.5,'GHÉP NGANG'],[54,-49.5,'ĐƯỜNG SẮT'],[10,-49.5,'THAY ĐỔI SỐ'],[42,8,'KẾT THÚC']];
+const EX_SIGNS=[[-60,42,'2'],[-48,42,'3'],[5,42,'4'],[12,-5.6,'5'],[-5.6,-12,'6'],[32.5,-20,'7'],[64,-19.5,'8'],[64,-47.6,'9'],[38,-47.6,'10'],[36,5.6,'11']];
+const EX_LABELS=[[-73,44.5,'XUẤT PHÁT'],[-55,44.5,'NGƯỜI ĐI BỘ'],[-31,44.5,'DỐC 10%'],[7,44.5,'VỆT BÁNH XE'],[28,44.5,'VÒNG VUÔNG GÓC'],[24,-7,'NGÃ TƯ'],[8,-28,'QUANH CO'],[53.2,-12,'GHÉP DỌC'],[71,-17.5,'GHÉP NGANG'],[54,-49.5,'ĐƯỜNG SẮT'],[10,-49.5,'THAY ĐỔI SỐ'],[42,8,'KẾT THÚC']];
 function lightColor(){return exam&&exam.light==='red'?'#ff3b2f':exam&&exam.light==='yellow'?'#ffc21a':'#35d35f'}
 function trafficLight3D(c,k){
   const q=camPt(k,[LIGHT_POS[0],LIGHT_POS[1],0]);if(q[2]<1)return;
@@ -2523,9 +2538,10 @@ const ST={
   done(st){if(!st.sig)deduct(5,'Ngã tư: không bật xi nhan phải');exam.light='green'}},
  curve:{no:6,name:'Qua đường vòng quanh co',pose:{x:1.75,y:-2,h:HN,engine:true,gear:'N',hb:false},enter:frontIn(-1,5,-18,-13),exit:frontIn(24,31,-24,-19),lines:true,limit:120,
   text:'Đi trong vùng giới hạn, không đè vạch, hoàn thành trong 2 phút.',keys:['steer','bite','brake'],hl:['wheel'],zone:{x:27.75,y:-19,w:4.6,h:2}},
- doc:{no:7,name:'Ghép xe dọc vào nơi đỗ',pose:{x:24,y:-24.25,h:0,engine:true,gear:'N',hb:false},enter:frontIn(33,60,-30,-16),exit:frontIn(61,70,-30,-22),lines:true,limit:120,
-  text:'Đi cách mép phải 1 m. Vai ngang giữa chuồng: lái hết trái, tiến tới khi xe chéo 45°. Vào số lùi, lái hết phải, lùi chậm. Xe thẳng chuồng: trả lái, lùi tới khi đuôi cách vạch cuối nửa mét thì dừng, chờ tín hiệu.',keys:['steer','bite','brake'],hl:['wheel','clutch'],zone:{x:45,y:-19.6,w:2.8,h:5.8},
-  tick(st,dt){checkPark(st,dt,EX_DOC,()=>Math.sin(s.h)<-.85);parkCoach(st,'doc')},done(st){parkDone(st,'Ghép dọc')}},
+ /* Vào bài khi mũi xe đã rẽ vào nhánh. Chạy thẳng qua nhánh luôn thì cũng tính là vào rồi ra khỏi bài mà chưa ghép xe. */
+ doc:{no:7,name:'Ghép xe dọc vào nơi đỗ',pose:{x:29,y:-24.25,h:0,engine:true,gear:'N',hb:false},enter:()=>frontIn(36,44,-20.5,-4)()||frontIn(52,62,-30,-22)(),exit:frontIn(52,70,-30,-22),lines:true,limit:120,
+  text:'Rẽ phải vào nhánh, chuồng ở bên trái. Bám trái, cách vạch 30 cm, vai ngang giữa chuồng thì dừng. Lái hết phải, tiến tới khi xe chéo 45°. Số lùi, lái hết trái, lùi tới khi xe thẳng chuồng: trả lái, lùi cho bánh sau qua vạch vàng thì dừng. Ra: vai ngang cửa chuồng thì lái hết phải.',keys:['steer','bite','brake'],hl:['wheel','clutch'],zone:{x:46.4,y:-12,w:5.8,h:2.8},
+  tick(st,dt){const p=st.parked;checkPark(st,dt,EX_DOC,()=>Math.cos(s.h)<-.85);if(st.parked&&!p)lesson.zone={x:54,y:-24.25,w:4,h:3.5};parkCoach(st,'doc')},done(st){parkDone(st,'Ghép dọc')}},
  ngang:{no:8,name:'Ghép xe ngang vào nơi đỗ',pose:{x:55,y:-24.25,h:0,engine:true,gear:'N',hb:false},enter:frontIn(62,95,-30,-16),exit:frontIn(86,94,-40,-31),lines:true,limit:120,
   text:'Đi cách mép phải 1 m. Gương phải thấy vạch đầu khung ngang đuôi xe: dừng. Lùi lái hết phải tới khi gương ngang vạch đầu khung: trả lái, lùi thẳng. Góc đuôi cách vạch trong 1 m: lái hết trái tới khi xe thẳng, dừng.',keys:['steer','bite','brake'],hl:['wheel','clutch'],zone:{x:71.7,y:-21.2,w:7.4,h:2.6},
   tick(st,dt){checkPark(st,dt,EX_NGANG,()=>Math.cos(s.h)>.9);parkCoach(st,'ngang')},done(st){parkDone(st,'Ghép ngang')}},
@@ -2570,17 +2586,25 @@ function checkPark(st,dt,b,headingOk){
   }else st.p=0;
 }
 /* Nhắc mốc ghép xe theo cách giáo viên dạy, chỉ khi tập riêng từng bài (thi thử đủ bài thì không nhắc).
-   Mốc đã thử trên mô hình xe này: đi cách mép phải 0,6 đến 1,4 m, dừng sớm hoặc muộn 0,3 m vẫn vào khung, bánh không đè vạch. */
+   Mốc đã thử trên mô hình xe này. Ghép dọc: cách vạch cửa chuồng 0,3 đến 1 m, vai dừng sớm hoặc muộn 0,2 m vẫn vào khung.
+   Ghép ngang: đi cách mép phải 0,6 đến 1,4 m, dừng sớm hoặc muộn 0,3 m vẫn vào khung, bánh không đè vạch. */
 function parkCoach(st,k){
   if(exam.full)return;
   const c=Math.cos(s.h),n=Math.sin(s.h),P=(a,b=0)=>[s.x+a*c-b*n,s.y+a*n+b*c],deg=s.h*180/Math.PI,ph=st.ph||0;
   const tell=(m,next)=>{st.ph=next;say(m,'good','park'+k+next);coachT=performance.now()+6000};
   if(k==='doc'){
-    if(st.parked){if(ph<5)tell('Tiến thẳng ra. Vai qua vạch đầu chuồng khoảng 1 m thì đánh hết lái phải.',5);else if(ph===5&&P(EYE.x)[1]<-23.5)tell('Đánh hết lái phải, xe thẳng đường thì trả lái.',6);return}
-    if(ph===0&&s.v>0&&P(EYE.x)[0]>=(EX_DOC.x0+EX_DOC.x1)/2)tell('Vai ngang giữa chuồng: đánh hết lái trái, tiến chậm.',1);
-    else if(ph===1&&deg<=-42)tell('Xe chéo 45°: dừng, vào số lùi, đánh hết lái phải rồi lùi chậm.',2);
-    else if(ph===2&&s.v<0&&deg<=-86)tell('Xe đã thẳng chuồng: trả thẳng lái, lùi thẳng.',3);
-    else if(ph===3&&P(-CAR.rear)[1]>=EX_DOC.y1-.6)tell('Đuôi xe cách vạch cuối khoảng nửa mét: dừng hẳn.',4);
+    /* rel: góc xe so với lúc đi vào nhánh (hướng nam). 0 là song song nhánh, 90 là thẳng chuồng */
+    const q=s.h-Math.PI/2,rel=Math.atan2(Math.sin(q),Math.cos(q))*180/Math.PI,vai=P(EYE.x);
+    if(st.parked){
+      if(ph<5)tell('Số 1, tiến thẳng ra. Vai ngang cửa chuồng mới đánh lái.',5);
+      else if(ph===5&&vai[0]<=EX_DOC.x0)tell('Vai ngang cửa chuồng: đánh hết lái phải, xe thẳng đường thì trả lái.',6);
+      else if(ph===6&&vai[1]<-17)tell('Tới đường chính: rẽ phải, đi tiếp.',7);
+      return}
+    if(st.ph===undefined)tell('Bám trái, thân xe cách vạch cửa chuồng khoảng 30 cm, đi thật chậm.',0);
+    else if(ph===0&&s.v>0&&Math.abs(rel)<20&&vai[1]>=(EX_DOC.y0+EX_DOC.y1)/2-.25)tell('Vai ngang giữa chuồng: dừng, đánh hết lái phải, tiến chậm.',1);
+    else if(ph===1&&rel>=40)tell('Xe chéo 45°: dừng, vào số lùi, đánh hết lái trái rồi lùi chậm.',2);
+    else if(ph===2&&s.v<0&&rel>=86)tell('Xe đã thẳng chuồng: trả thẳng lái, lùi thẳng.',3);
+    else if(ph===3&&s.x>=DOC_YELLOW+.25)tell('Bánh sau đã qua vạch vàng: dừng hẳn.',4);
   }else{
     if(st.parked){if(ph<5)tell('Đánh hết lái trái, tiến chậm ra. Xe chéo 45° thì trả lái.',5);return}
     if(ph===0&&s.v>0&&P(-CAR.rear)[0]>=EX_NGANG.x1)tell('Vạch đầu khung ngang đuôi xe: dừng, vào số lùi, đánh hết lái phải.',1);
