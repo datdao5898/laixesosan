@@ -173,6 +173,15 @@ html,body{touch-action:manipulation}
 #slopeChip{background:#6a4a0c;border:1px solid #c58f26;border-radius:6px;padding:3px 9px;font:600 12px var(--display)}
 
 #mini.pip{width:210px;height:150px;background:#47603a}
+/* Khoang lái: ô nhìn từ trên nằm góc dưới bên phải (phần táp-lô phía ghế phụ) để không che gương giữa; bảng bài học rộng ra cho thấp xuống, đỡ che gương trái */
+@media (min-width:721px) and (min-height:521px){
+  #topbar.cabin{bottom:14px;pointer-events:none}
+  #topbar.cabin>*{pointer-events:auto}
+  #topbar.cabin #mini{order:2;margin-top:auto;pointer-events:none}
+}
+/* Màn hình vừa: chừa chỗ cho sơ đồ truyền động ở góc dưới */
+@media (min-width:721px) and (max-width:1120px) and (min-height:521px){#topbar.cabin{bottom:164px}#topbar.cabin #mini{width:170px;height:122px}}
+@media (min-width:1121px) and (min-height:600px){#lesson.cabin{width:404px}}
 .opts #optView{border-color:var(--amber);color:var(--amber);font-weight:600}
 #btnLook{position:absolute;left:max(14px,env(safe-area-inset-left,0px));bottom:14px;z-index:4;background:#141a21e6;border:1px solid var(--line);border-radius:7px;padding:8px 12px;font-size:13px;font-weight:500;touch-action:none}
 #btnLook.on{background:var(--amber);color:#241700;border-color:var(--amber)}
@@ -462,6 +471,8 @@ html,body{touch-action:manipulation}
 <script>
 /*SIM-START*/
 const CAR={mass:1250,R:.3,final:4.1,L:2.6,maxSteer:.62,Ie:.25,clMax:350,clK:15,idle:880,stallRpm:380,limit:6300,
+  /* grip: lực kéo lớn nhất hai bánh trước truyền xuống đường nhựa khô trước khi trượt (N), khoảng 0,5 g như xe con cầu trước */
+  grip:6200,
   /* wheelFace: mép ngoài lốp tính từ tim xe, cũng là mốc chấm "bánh đè vạch"; thân xe rộng hơn lốp mỗi bên 6 cm */
   width:1.75,rear:.8,front:3.5,wheelFace:.815,tire:.2,
   ratios:{R:-3.4,N:0,'1':3.6,'2':2.05,'3':1.4,'4':1.03,'5':.8}};
@@ -469,12 +480,16 @@ const RPM=60/(2*Math.PI);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 function lerpTable(t,x){if(x<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++)if(x<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return t[t.length-1][1]}
 const TORQUE=[[400,90],[1000,115],[2000,125],[4000,132],[5500,120],[6500,80]];
+/* Độ nạp của máy theo chân ga (0 đến 1): vòng tua thấp chỉ cần hé ga là đã có lực, vòng tua cao phải đạp sâu hơn. Nhờ vậy ga nhẹ cũng làm kim nhích lên,
+   và mỗi mức ga ở số N cho một vòng tua ổn định: 5% khoảng 1100, 10% khoảng 1500, 20% khoảng 2300, 30% khoảng 3100.
+   Buông hẳn ga khi máy còn quay nhanh thì ngắt xăng, máy hãm xe lại. */
+function engineLoad(p,rpm){return p<.01&&rpm>1200?0:1-Math.exp(-(.06+1.9*p+p*p+14*p*p*p*p)*1000/Math.max(rpm,300))}
 /* Độ ăn côn: bàn đạp từ .75 (bắt đầu bám) đến .3 (ăn hoàn toàn) */
 function clutchEngage(p){const t=clamp((.75-p)/.45,0,1);return t*t*(3-2*t)}
 /* Mặt dốc chạy theo trục x. dir là hướng đi lên dốc: -1 là đi về hướng tây (sân tập), 1 là đi về hướng đông (sân thi) */
 const HILL={yMin:-66,yMax:-54,up:[48,70],down:[16,38],grade:.1,dir:-1};
 function slopeX(x,y){if(y<HILL.yMin||y>HILL.yMax)return 0;if(x>=HILL.up[0]&&x<=HILL.up[1])return HILL.grade*HILL.dir;if(x>=HILL.down[0]&&x<=HILL.down[1])return -HILL.grade*HILL.dir;return 0}
-function newCar(){return{x:0,y:0,h:0,v:0,we:0,engine:false,crank:0,gear:'N',clutch:0,gas:0,brake:0,hb:true,steer:0,blink:0,blinkTurn:0,tc:0,offroad:false,belt:false,hazard:false,ev:[]}}
+function newCar(){return{x:0,y:0,h:0,v:0,we:0,engine:false,crank:0,gear:'N',clutch:0,gas:0,brake:0,hb:true,steer:0,blink:0,blinkTurn:0,tc:0,fd:0,skid:false,offroad:false,belt:false,hazard:false,ev:[]}}
 function newInput(){return{gasKey:false,brakeKey:false,clutchKey:false,biteKey:false,left:false,right:false,gasPtr:null,brakePtr:null,clutchPtr:null,wheelPtr:false}}
 function approach(v,t,r,dt){return v<t?Math.min(t,v+r*dt):Math.max(t,v-r*dt)}
 function updatePedals(s,i,dt){
@@ -506,7 +521,7 @@ function stepCar(s,dt,onRoad){
     Te=0;
   }else if(s.engine){
     const gov=clamp((CAR.idle-rpm)/350,0,.6);
-    let th=Math.max(s.gas,gov);if(rpm>CAR.limit)th=0;
+    let th=1-(1-engineLoad(s.gas,rpm))*(1-gov);if(rpm>CAR.limit)th=0;
     Te=th*lerpTable(TORQUE,rpm)-(7+rpm*.0075);
   }else Te=-(38+rpm*.012);
   if(s.crank<=0){
@@ -516,7 +531,8 @@ function stepCar(s,dt,onRoad){
       s.ev.push('stall:'+(s.hb?'hb':s.brake>.15?'brake':(+s.gear>=2)?'high':'fast'));
     }
   }
-  const Fd=Tc*G/CAR.R;
+  /* Nhả côn gấp thì lốp trượt, lực kéo không vượt quá độ bám */
+  const Fw=Tc*G/CAR.R,Fd=clamp(Fw,-CAR.grip,CAR.grip);s.fd=Fd;s.skid=Math.abs(Fw)>CAR.grip;
   const cx=s.x+Math.cos(s.h)*1.3,cy=s.y+Math.sin(s.h)*1.3;
   const Fg=-CAR.mass*9.81*slopeX(cx,cy)*Math.cos(s.h);
   const Faero=-.42*s.v*Math.abs(s.v);
@@ -562,7 +578,7 @@ function growTrees(d,key){
 }
 growTrees(YARD,'yard');
 function initCones(){return[[BAY.x0,BAY.y0],[BAY.x1,BAY.y0],[BAY.x0,BAY.y1],[BAY.x1,BAY.y1],[BAY.x0,(BAY.y0+BAY.y1)/2],[BAY.x1,(BAY.y0+BAY.y1)/2]].map(([x,y])=>({x,y,vx:0,vy:0,hit:false}))}
-function segDist(px,py,[ax,ay,bx,by]){const dx=bx-ax,dy=by-ay,t=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy),0,1);return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
+function segDist(px,py,[ax,ay,bx,by]){const dx=bx-ax,dy=by-ay,t=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy),0,1);const ex=px-ax-t*dx,ey=py-ay-t*dy;return Math.sqrt(ex*ex+ey*ey)}
 function isOnRoad(x,y){if(curMap==='exam')return examOutside(x,y)<=.3;for(const r of ROADS)if(segDist(x,y,r)<=RW/2+.3)return true;
   return x>=BAY.x0-.3&&x<=BAY.x1+.3&&y>=BAY.y0-.3&&y<=BAY.y1+.3}
 function carCorners(s,m=0){const c=Math.cos(s.h),n=Math.sin(s.h),w=CAR.width/2+m,o=[];
@@ -668,7 +684,26 @@ addEventListener('pagehide',flushClicks);
 function saveLocal(){try{localStorage.setItem('sts-done',JSON.stringify([...doneSet]));localStorage.setItem('sts-opt',JSON.stringify(opt))}catch(e){}}
 const cam={x:0,y:0,a:0,z:13};
 
+/* Thân xe đặt trên lò xo giảm xóc, chỉ để nhìn, không ảnh hưởng vật lý. Phanh thì chúi, máy kéo thì nhấc đầu (kể cả khi phanh tay còn giữ xe đứng yên,
+   nên thấy được điểm bám), vào cua thì nghiêng ra ngoài, vòng tua tụt gần mức chết máy thì rung.
+   pitch dương là đầu xe nhấc lên, roll dương là nghiêng sang phải, spin là góc quay của bánh xe. */
+const sus={pitch:0,vp:0,roll:0,vr:0,spin:0,shake:0},calm=matchMedia('(prefers-reduced-motion:reduce)');
+function tickBody(dt,t){
+  if(!dt)return;
+  const brake=Math.abs(s.v)>.05?Math.sign(s.v)*(s.brake*9000+(s.hb?4500:0)):0;
+  const P=clamp((s.fd-brake)/CAR.mass*.009,-.035,.035),R=clamp(-s.v*s.v/CAR.L*Math.tan(steerAngle(s))*.011,-.05,.05);
+  const n=Math.ceil(dt*120-.05),k=dt/n,W=9,Z=.42;
+  for(let i=0;i<n;i++){
+    sus.vp+=(W*W*(P-sus.pitch)-2*Z*W*sus.vp)*k;sus.pitch+=sus.vp*k;
+    sus.vr+=(W*W*(R-sus.roll)-2*Z*W*sus.vr)*k;sus.roll+=sus.vr*k;
+  }
+  /* Mâm 7 nan: mỗi khung quay quá nửa khoảng nan thì mắt thấy bánh quay ngược, nên giới hạn ở .36 rad */
+  sus.spin=(sus.spin+clamp(s.v/CAR.R*dt,-.36,.36))%(2*Math.PI);
+  const lug=s.engine&&s.gear!=='N'?clamp((720-s.we*RPM)/300,0,1)*clutchEngage(s.clutch):0;
+  sus.shake=calm.matches?0:lug*.0045*Math.sin(t*.06);
+}
 function applyPose(p){
+  Object.assign(sus,{pitch:0,vp:0,roll:0,vr:0,shake:0});
   Object.assign(s,newCar(),{x:p.x,y:p.y,h:p.h,gear:p.gear,hb:p.hb,engine:p.engine,we:p.engine?CAR.idle/RPM:0});
   s.ev=[];cam.x=p.x;cam.y=p.y;cam.a=p.h;
   inp.clutchPtr=inp.gasPtr=inp.brakePtr=null;
@@ -886,7 +921,7 @@ function syncOpts(){
   $('optView').firstChild.textContent={top:'Vào khoang lái ',cab:'Nhìn từ ngoài xe ',chase:'Về nhìn từ trên '}[opt.view]||'Vào khoang lái ';
   $('optCam').hidden=!top;$('btnLook').hidden=!cab;$('optFov').hidden=!cab;
   {const f=FOVS.reduce((a,b)=>Math.abs(b[0]-opt.fovK)<Math.abs(a[0]-opt.fovK)?b:a);$('optFov').textContent='Tầm nhìn '+f[1]}
-  $('mini').classList.toggle('pip',!top);$('world').classList.toggle('cab',!top);
+  $('mini').classList.toggle('pip',!top);$('topbar').classList.toggle('cabin',cab);$('lesson').classList.toggle('cabin',cab);$('world').classList.toggle('cab',!top);
   $('optCam').textContent=opt.heading?'Xe luôn hướng lên':'Bản đồ cố định';
   $('optPath').setAttribute('aria-pressed',opt.path);$('optSnd').setAttribute('aria-pressed',opt.sound);
 }
@@ -909,6 +944,11 @@ const snd={ac:null,
       this.o1.connect(this.flt);this.o2.connect(g2);g2.connect(this.flt);this.flt.connect(this.eg);this.eg.connect(this.master);
       this.o1.start();this.o2.start();
       const len=a.sampleRate*.5,buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;this.noise=buf;
+      /* Tiếng nền khi xe lăn bánh: lốp lăn trên đường, gió, và lốp rít khi trượt. Đoạn ồn dài 3 giây để không nghe thấy nhịp lặp */
+      const nb=a.createBuffer(1,a.sampleRate*3,a.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+      const src=a.createBufferSource();src.buffer=nb;src.loop=true;
+      const chan=(type,f,q)=>{const b=a.createBiquadFilter(),g=a.createGain();b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.value=0;src.connect(b);b.connect(g);g.connect(this.master);return{b,g}};
+      this.road=chan('lowpass',200,.5);this.wind=chan('bandpass',650,.6);this.squeal=chan('bandpass',1050,5);src.start();
     }catch(e){this.ac=null}},
   tone(f,t,v=.12,type='sine',f2){if(!this.ac||!opt.sound)return;const a=this.ac,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.0008,a.currentTime+t);o.connect(g);g.connect(this.master);o.start();o.stop(a.currentTime+t)},
   nz(t,f,q,v){if(!this.ac||!opt.sound)return;const a=this.ac,n=a.createBufferSource(),b=a.createBiquadFilter(),g=a.createGain();n.buffer=this.noise;n.loop=true;b.type='bandpass';b.frequency.value=f;b.Q.value=q;g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t);n.connect(b);b.connect(g);g.connect(this.master);n.start();n.stop(a.currentTime+t)},
@@ -921,7 +961,14 @@ const snd={ac:null,
   update(){if(!this.ac)return;const rpm=s.we*RPM,t=this.ac.currentTime,on=s.engine&&opt.sound;
     const f=Math.max(18,rpm/30);this.o1.frequency.setTargetAtTime(f,t,.02);this.o2.frequency.setTargetAtTime(f/2,t,.02);
     this.flt.frequency.setTargetAtTime(170+rpm*.22+s.gas*500,t,.04);
-    this.eg.gain.setTargetAtTime(on?.1+s.gas*.14+Math.min(rpm/6500,1)*.07:0,t,.04);}
+    this.eg.gain.setTargetAtTime(on?.1+s.gas*.14+Math.min(rpm/6500,1)*.07:0,t,.04);
+    if(!this.road)return;
+    /* Ngồi trong xe đóng kính nên tiếng lốp và gió nhỏ, đục hơn; ra khỏi đường thì lốp lạo xạo to hơn */
+    const v=opt.sound&&!paused()?Math.abs(s.v):0,ins=opt.view==='cab'?.7:1,rough=s.offroad?1.8:1;
+    this.road.b.frequency.setTargetAtTime((300+v*60)*ins*(s.offroad?1.5:1),t,.08);
+    this.road.g.gain.setTargetAtTime(Math.pow(Math.min(v/17,1),.9)*.75*ins*rough,t,.08);
+    this.wind.g.gain.setTargetAtTime(Math.pow(clamp((v-5)/17,0,1),2)*.2*ins,t,.15);
+    this.squeal.g.gain.setTargetAtTime(v>.1&&s.skid?.75*ins:0,t,.03);}
 };
 document.addEventListener('visibilitychange',()=>{if(snd.ac){document.hidden?snd.ac.suspend():snd.ac.resume()}});
 
@@ -1209,7 +1256,7 @@ function driveLabel(){
 /* ---------- Góc nhìn trong khoang lái ---------- */
 /* Tọa độ trong xe: x về phía trước tính từ cầu sau, y sang phải, z lên trên. Người lái ngồi bên trái. */
 const EYE={x:1.22,y:-.37,z:1.22},BASE_PITCH=-.035,NEAR=.08;
-const look={yaw:0,drag:0,back:false,side:0,pitch:0,lastV:0,lastT:0};
+const look={yaw:0,drag:0,back:false,side:0,pitch:0};
 const FOVS=[[.4,'rộng'],[.52,'vừa'],[.64,'hẹp']];
 function mkCam(x,y,z,yaw,pitch,F,cx,cy){return{x,y,z,yaw,pitch,ca:Math.cos(yaw),sa:Math.sin(yaw),cp:Math.cos(pitch),sp:Math.sin(pitch),F,cx,cy}}
 function camPt(k,p){const dx=p[0]-k.x,dy=p[1]-k.y,dz=p[2]-k.z,fw=dx*k.ca+dy*k.sa,r=-dx*k.sa+dy*k.ca;return[r,-fw*k.sp+dz*k.cp,fw*k.cp+dz*k.sp]}
@@ -1485,10 +1532,8 @@ function drawCabin(t){
   const cv=$('world'),{w,h,d}=fit(cv),c=wctx;
   c.setTransform(d,0,0,d,0,0);
   updateCam(w,h);
-  const dtm=Math.max(.001,(t-look.lastT)/1000);look.lastT=t;
-  const acc=(s.v-look.lastV)/dtm;look.lastV=s.v;
   const sl=slopeX(s.x+Math.cos(s.h)*1.3,s.y+Math.sin(s.h)*1.3);
-  const pitchT=Math.atan(sl*Math.cos(s.h))+clamp(acc*.005,-.03,.03);
+  const pitchT=Math.atan(sl*Math.cos(s.h));
   look.pitch+=(pitchT-look.pitch)*ease(.06);
   /* Đi chậm mà đánh lái thì người lái liếc theo hướng rẽ; Z, C quay đầu nhìn qua cửa sổ hai bên */
   const glance=clamp(s.steer,-1,1)*(.16+.34*clamp(1-kmh(s)/15,0,1));
@@ -1499,8 +1544,9 @@ function drawCabin(t){
   const b=(1-Math.cos(look.yaw))/2,eyeX=EYE.x-.5*b,eyeY=EYE.y+.37*b+.06*Math.sin(look.yaw)*(1-b),eyeZ=EYE.z+.08*b;
   const co=Math.cos(s.h),si=Math.sin(s.h);
   const ex=s.x+co*eyeX-si*eyeY,ey=s.y+si*eyeX+co*eyeY;
-  const pw=BASE_PITCH-.13*b+look.pitch*Math.cos(look.yaw);
-  const wk=mkCam(ex,ey,eyeZ,s.h+look.yaw,pw,F,cx,cy);
+  /* Đầu người lái nghiêng theo thân xe: nhìn thẳng thì thấy chúi và nghiêng, nhìn ngang thì nghiêng thành ngẩng hoặc cúi */
+  const cY=Math.cos(look.yaw),pw=BASE_PITCH-.13*b+(look.pitch+sus.pitch+sus.shake)*cY-sus.roll*.6*Math.sin(look.yaw);
+  const wk=mkCam(ex,ey,eyeZ,s.h+look.yaw,pw,F,cx,cy);wk.roll=-sus.roll*.6*cY;
   // Nội thất đi theo đầu người lái
   const ki=mkCam(eyeX,eyeY,eyeZ,look.yaw,BASE_PITCH-.13*b,F,cx,cy);
   // Gương: vị trí và hướng nhìn, ảnh được lật như gương thật
@@ -1513,12 +1559,14 @@ function drawCabin(t){
     const sw=Math.min(w*.16,172),sh=sw*.62;
     const lb=w>=720?lessonEl.offsetTop+lessonEl.offsetHeight+8:0;
     const mx=(sg)=>[s.x+co*2-si*sg*1,s.y+si*2+co*sg*1];
+    /* Gương phải luôn nằm phía trên ô nhìn từ trên ở góc dưới */
+    const mini=$('mini'),low=mini.offsetParent?$('topbar').offsetTop+mini.offsetTop:h;
     /* Gương hai bên nằm đúng chỗ gắn trên cửa xe; ra ngoài khung hình thì nép vào mép màn hình */
     for(const[sg,name,turn]of[[-1,'left',1],[1,'right',2]]){
       const P=scrPt(ki,[1.95,sg*1.02,1.0]);
       if(!P||(look.side&&(P[0]<-sw/2||P[0]>w+sw/2)))continue;
       const[px,py]=mx(sg);
-      mirs.push({name,x:clamp(P[0]-sw/2,10,w-sw-10),y:clamp(Math.max(P[1]-sh/2,lb,topY+rh+6),0,h-sh-8),w:sw,h:sh,px,py,yaw:s.h+Math.PI-sg*.2,side:sg,turn});
+      mirs.push({name,x:clamp(P[0]-sw/2,10,w-sw-10),y:clamp(Math.max(P[1]-sh/2,lb,topY+rh+6),0,(sg>0?Math.min(h,low):h)-sh-8),w:sw,h:sh,px,py,yaw:s.h+Math.PI-sg*.2,side:sg,turn});
     }
   }
   /* Có WebGL thì cảnh, nội thất và gương do card đồ hoạ vẽ; canvas 2D phía trên chỉ còn vẽ đồng hồ, vô lăng và viền gương */
@@ -1535,7 +1583,6 @@ function drawCabin(t){
   if(!gl)drawCluster(c,ki,t);
   if(!gl&&lesson&&lesson.exam&&exam)drawExamBox(c,ki,t);
   if(!gl)drawCabinWheel(c,ki);
-  mirTick=(mirTick+1)%3;
   for(const m of mirs){
     if(m.phys)continue;
     /* Bản 3D: ô gương nổi chỉ cần viền, thân xe và kính sau đã có sẵn trong ảnh gương */
@@ -1582,7 +1629,7 @@ function hillH(x,y){
 /* Đặt camera three.js trùng khớp camera k của cách vẽ 2D (cùng tiêu cự, cùng tâm ảnh lệch), để đồng hồ và vạch hỗ trợ vẽ đè lên vẫn đúng chỗ */
 function setCam3D(c,k,W,H,n,f,flip,dz=0){
   c.position.set(k.x,k.z+dz,k.y);
-  const cp=Math.cos(k.pitch);G3D.tv.set(k.x+Math.cos(k.yaw)*cp,k.z+dz+Math.sin(k.pitch),k.y+Math.sin(k.yaw)*cp);c.lookAt(G3D.tv);
+  const cp=Math.cos(k.pitch);G3D.tv.set(k.x+Math.cos(k.yaw)*cp,k.z+dz+Math.sin(k.pitch),k.y+Math.sin(k.yaw)*cp);c.lookAt(G3D.tv);if(k.roll)c.rotateZ(k.roll);
   const l=-k.cx/k.F*n,rt=(W-k.cx)/k.F*n,tp=k.cy/k.F*n,bt=-(H-k.cy)/k.F*n;
   c.projectionMatrix.makePerspective(flip?rt:l,flip?l:rt,tp,bt,n,f);c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
   c.updateMatrixWorld();
@@ -1812,12 +1859,17 @@ function buildCar3D(){
   /* Bánh xe: lốp và mâm nhiều chấu, bánh trước bẻ theo vô lăng */
   const wheelG=new T.CylinderGeometry(CAR.R,CAR.R,.21,24);wheelG.rotateX(Math.PI/2);
   const rimG=new T.CircleGeometry(.215,28),rimM=new T.MeshLambertMaterial({map:TX.rim});
-  const front=[];
+  const wheels=[];
   for(const[x,sd]of[[0,-1],[0,1],[CAR.L,-1],[CAR.L,1]]){const w=new T.Group();w.position.set(x,CAR.R,sd*(CAR.wheelFace-CAR.tire/2));
-    const rim=new T.Mesh(rimG,rimM);rim.position.z=sd*.107;if(sd<0)rim.rotation.y=Math.PI;w.add(new T.Mesh(wheelG,dark),rim);g.add(w);if(x)front.push(w)}
+    const rim=new T.Mesh(rimG,rimM);rim.position.z=sd*.107;if(sd<0)rim.rotation.y=Math.PI;w.add(new T.Mesh(wheelG,dark),rim);g.add(w);wheels.push({g:w,front:x>0})}
+  const body=sprung3D(g,wheels.map(w=>w.g));
   g.traverse(o=>{o.renderOrder=100});
-  return{g,front,tail,rev,blink};
+  return{g,body,wheels,tail,rev,blink};
 }
+/* Tách thân xe khỏi bánh và bóng tiếp đất: thân nghiêng quanh điểm giữa gầm, còn bánh vẫn bám mặt đường */
+function sprung3D(g,fixed){const T=G3D.T,body=new T.Group(),inner=new T.Group();body.position.set(1.3,.35,0);inner.position.set(-1.3,-.35,0);
+  for(const o of[...g.children])if(!fixed.includes(o))inner.add(o);
+  body.add(inner);g.add(body);return body}
 /* Xe tập lái dáng thật: mẫu "Midsize luxury sedan" của MaG80 (CC BY 4.0), đã bỏ ảnh nền và nén lại.
    Tải ngầm sau khi bật 3D; chưa tải xong, máy không đọc được hoặc tải lỗi thì vẫn dùng mẫu xe tự dựng. */
 function loadCar3D(){
@@ -1864,6 +1916,9 @@ function prepCar3D(root){
   for(const p of parts)p.geo.applyMatrix4(M);
   const wheels={};names.forEach((n,i)=>{const c=wb[n].getCenter(new T.Vector3()).applyMatrix4(M);wheels[n]={c,front:c.x>CAR.L/2};
     for(const p of parts)if(p.wheel===n)p.geo.translate(-c.x,-c.y,-c.z)});
+  /* Mẫu gốc để sẵn hai bánh trước bẻ lái khoảng 15 độ, quay lên thì bánh đảo như bị méo. Bánh trước dùng hình của bánh sau cùng bên, vốn thẳng */
+  for(const p of parts){const w=wheels[p.wheel];if(!w||!w.front)continue;
+    const q=parts.find(q=>q.wheel&&q.mat===p.mat&&!wheels[q.wheel].front&&wheels[q.wheel].c.z*w.c.z>0);if(q)p.geo=q.geo}
   const all=new T.Box3();for(const p of parts)if(!p.wheel)all.union(bb(p.geo));
   return{parts,wheels,box:all};
 }
@@ -1905,9 +1960,9 @@ function buildRealCar3D(){
   for(const part of tpl.parts.filter(p=>p.mat==='LightR'))for(const[h,i]of splitGeo3D(part.geo,(x,y,z)=>z>0).map((h,i)=>[h,i])){
     h.computeBoundingBox();const b=h.boundingBox,sd=i?1:-1,z=sd>0?b.max.z-.05:b.min.z+.05;
     const m=new T.Mesh(new T.BoxGeometry(.03,.05,.09),B('#ffb000'));m.position.set(b.min.x-.008,(b.min.y+b.max.y)/2,z);g.add(m);blink[sd].push(m)}
-  const front=[];
+  const wheels=[],fixed=[];
   for(const[n,w]of Object.entries(tpl.wheels)){const grp=new T.Group();grp.position.copy(w.c);
-    for(const p of tpl.parts)if(p.wheel===n)grp.add(new T.Mesh(p.geo,M[p.mat]||M.Rubber));g.add(grp);if(w.front)front.push(grp)}
+    for(const p of tpl.parts)if(p.wheel===n)grp.add(new T.Mesh(p.geo,M[p.mat]||M.Rubber));g.add(grp);wheels.push({g:grp,front:w.front});fixed.push(grp)}
   /* Biển TẬP LÁI trên nóc, giữa mui */
   {const b=tpl.box,cv=canvas3D(128,64,c=>{c.fillStyle='#1b63b8';c.fillRect(0,0,128,64);c.fillStyle='#fff';c.font='700 30px "Chakra Petch",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('TẬP LÁI',64,34)});
     const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;const sm=new T.MeshLambertMaterial({map:tx}),bl=new T.MeshLambertMaterial({color:'#1b63b8'});
@@ -1915,14 +1970,16 @@ function buildRealCar3D(){
     const m=new T.Mesh(new T.BoxGeometry(.7,.24,.92),[sm,sm,bl,sm,sm,sm]);m.position.set((gb.min.x+gb.max.x)/2-.15,b.max.y+.11,0);g.add(m)}
   /* Bóng tiếp đất đậm sát gầm xe, đi theo xe khi nghiêng dốc */
   {const b=tpl.box,m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:contactTex3D(),transparent:true,depthWrite:false}));
-    m.rotation.x=-Math.PI/2;m.scale.set((b.max.x-b.min.x)*1.08,(b.max.z-b.min.z)*1.12,1);m.position.set((b.min.x+b.max.x)/2,.012,(b.min.z+b.max.z)/2);m.renderOrder=95;g.add(m)}
+    m.rotation.x=-Math.PI/2;m.scale.set((b.max.x-b.min.x)*1.08,(b.max.z-b.min.z)*1.12,1);m.position.set((b.min.x+b.max.x)/2,.012,(b.min.z+b.max.z)/2);m.renderOrder=95;g.add(m);fixed.push(m)}
+  const body=sprung3D(g,fixed);
   g.traverse(o=>{if(!o.renderOrder)o.renderOrder=100});
-  return{g,front,tail,rev,blink,real:true};
+  return{g,body,wheels,tail,rev,blink,real:true};
 }
 function updateCar3D(c,t){
   const co=Math.cos(s.h),si=Math.sin(s.h),hR=hillH(s.x,s.y),hF=hillH(s.x+co*CAR.L,s.y+si*CAR.L);
   c.g.position.set(s.x,hR,s.y);c.g.rotation.set(0,-s.h,Math.atan2(hF-hR,CAR.L));
-  const st=steerAngle(s);for(const w of c.front)w.rotation.y=-st;
+  const st=steerAngle(s);for(const w of c.wheels)w.g.rotation.set(0,w.front?-st:0,-sus.spin);
+  c.body.rotation.set(sus.roll,0,sus.pitch+sus.shake);
   c.tail.color.set(s.brake>.05?'#ff2a1f':'#7a1c18');
   /* Đèn của mẫu xe thật đổi chất liệu sáng/tắt; đèn của mẫu tự dựng thì ẩn hiện */
   const lit=(m,v)=>{const u=m.userData;if(u.on)m.material=v?u.on:u.off;else m.visible=v};
@@ -2339,14 +2396,18 @@ const EX_LINES=(()=>{const d=1.975,o=[],PI=Math.PI;
   return o})();
 const STRIP_SEGS=[];
 for(const st of STRIPS){const p=st.p,lw=st.lw||st.w,cap=st.cap||[0,0];
-  for(let i=1;i<p.length;i++)STRIP_SEGS.push({seg:[p[i-1][0],p[i-1][1],p[i][0],p[i][1]],w:lw,f0:i===1,f1:i===p.length-1,e0:cap[0]?lw/2:.05,e1:cap[1]?lw/2:.05})}
+  for(let i=1;i<p.length;i++){const[a,b]=p[i-1],[c,d]=p[i],l=Math.hypot(c-a,d-b)||1;STRIP_SEGS.push({a,b,l,ux:(c-a)/l,uy:(d-b)/l,hw:lw/2,f0:i===1,f1:i===p.length-1,e0:cap[0]?lw/2:.05,e1:cap[1]?lw/2:.05})}}
 const filletArc=([cx,cy,sx,sy,R],r)=>{const ox=cx+sx*R,oy=cy+sy*R,a0=Math.atan2(cy-oy,0);let d=Math.atan2(0,cx-ox)-a0;d=Math.atan2(Math.sin(d),Math.cos(d));return[[ox+r*Math.cos(a0),oy+r*Math.sin(a0)],...arcPts(ox,oy,r,a0,a0+d)]};
 /* Khoảng cách từ một điểm ra ngoài mép đường hoặc vạch giới hạn của hình, nhỏ hơn hoặc bằng 0 là còn trong đường */
 function examOutside(x,y){
   let best=99;
-  for(const o of STRIP_SEGS){const[a,b,c,d]=o.seg,l=Math.hypot(c-a,d-b)||1,ux=(c-a)/l,uy=(d-b)/l,t=(x-a)*ux+(y-b)*uy,n=Math.abs((y-b)*ux-(x-a)*uy);
+  /* Hàm này chạy hàng chục nghìn lần lúc dựng bó vỉa và nhiều lần mỗi khung hình: đoạn nào chắc chắn xa hơn mức tốt nhất thì bỏ qua ngay */
+  for(const o of STRIP_SEGS){const rx=x-o.a,ry=y-o.b,l=o.l,hw=o.hw,t=rx*o.ux+ry*o.uy,n=Math.abs(ry*o.ux-rx*o.uy);
+    if(n-hw>=best||-t-hw>=best||t-l-hw>=best)continue;
     /* Đầu và cuối dải là mép cắt vuông, các chỗ nối bên trong dùng khoảng cách tới đoạn thẳng để mép ngoài chỗ cong liền mạch */
-    const dd=o.f0&&t<0?Math.max(n-o.w/2,-t-o.e0):o.f1&&t>l?Math.max(n-o.w/2,t-l-o.e1):Math.hypot(x-a-ux*Math.max(0,Math.min(l,t)),y-b-uy*Math.max(0,Math.min(l,t)))-o.w/2;if(dd<best)best=dd}
+    let dd;if(o.f0&&t<0)dd=Math.max(n-hw,-t-o.e0);else if(o.f1&&t>l)dd=Math.max(n-hw,t-l-o.e1);
+    else{const q=t<0?-t:t>l?t-l:0;dd=Math.sqrt(q*q+n*n)-hw}
+    if(dd<best)best=dd}
   for(const[cx,cy,sx,sy,R]of FILLETS){const u=(x-cx)*sx,v=(y-cy)*sy;if(u>=0&&u<=R&&v>=0&&v<=R){const dd=R-Math.hypot(x-cx-sx*R,y-cy-sy*R);if(dd<best)best=dd}}
   /* Ô đỗ kéo dài 0,1 m từ cửa ô vào lòng đường để chỗ giáp nhau không bị tính là vạch */
   for(const b of[EX_DOC,EX_NGANG]){const w=b.open==='w'?.1:0,n=b.open==='n'?.1:0,dx=Math.max(b.x0-w-x,x-b.x1),dy=Math.max(b.y0-n-y,y-b.y1),d=Math.max(dx,dy);if(d<best)best=d}
@@ -2812,20 +2873,21 @@ function handleEvents(){
   }
   s.ev.length=0;
 }
-const DT=1/240;let acc=0,last=0;
+const DT=1/240;let last=0;
 function frame(t){
   requestAnimationFrame(frame);
   const dt=paused()?0:Math.min(.05,(t-last)/1000||0);last=t;fdt=dt;
   updatePedals(s,inp,dt);
-  acc+=dt;
   const px=s.x,py=s.y,ph=s.h;
   const road=isOnRoad(s.x+Math.cos(s.h)*1.3,s.y+Math.sin(s.h)*1.3);
-  while(acc>=DT){stepCar(s,DT,road);acc-=DT}
+  /* Chia đều khung hình thành các bước khoảng 1/240 giây. Không để dư sang khung sau, nếu không quãng đường mỗi khung lúc dài lúc ngắn, nhìn thấy giật */
+  for(let n=Math.ceil(dt/DT-.05),i=0;i<n;i++)stepCar(s,dt/n,road);
   const b=isBlocked(s);
   if(b){s.x=px;s.y=py;s.h=ph;
     if(lesson&&lesson.exam&&exam&&!exam.over&&Math.abs(s.v)>.3)dq('Xử lý không hợp lý gây tai nạn');
     if(Math.abs(s.v)>.8){snd.thud();say(b==='wall'?'Đụng tường rào. Lùi lại.':b==='tree'?'Đụng cây. Lùi lại.':'Đụng nhà. Lùi lại.','bad','crash')}
     s.v=0}
+  tickBody(dt,t);
   if(s.blink&&s.blinkTurn>.75&&Math.abs(s.steer)<.15){s.blink=0}
   if((s.blink||s.hazard)&&Math.floor(t/380)!==Math.floor((t-dt*1000)/380))snd.tick(520);
   $('btnBelt').classList.toggle('on',s.belt);$('btnHaz').classList.toggle('on',s.hazard);
@@ -2846,10 +2908,12 @@ function frame(t){
     if(s.hb&&s.v>1.5)say('Xe đang chạy mà phanh tay còn kéo.','warn','hbmove');
     if(s.gear==='N'&&s.gas>.5&&rpm>3500)say('Đang số N nên ga không làm xe đi.','warn','ngas');
   }
+  s.offroad=!road;
   if(!road&&Math.abs(s.v)>1)say('Xe đã ra khỏi đường.','warn','off');
   handleEvents();
   tickLesson(dt);
   snd.update();
+  mirTick=(mirTick+1)%3;
   if(opt.view==='cab')drawCabin(t);else if(opt.view==='chase')drawChase(t);else drawWorld(t);
   drawMini(t);drawWheel();drawGauges();drawDrive();renderUI(t);
 }
