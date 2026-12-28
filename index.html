@@ -195,6 +195,9 @@ html,body{touch-action:manipulation}
 @keyframes dflash{50%{box-shadow:inset 0 0 0 10px #f0302a44}}
 @media (prefers-reduced-motion:reduce){#dangerFlash{animation:none}}
 .mhead{font:700 12px/1.2 var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--amber);margin-top:8px}
+.mdocs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0 14px}
+.mdocs .mlink{color:var(--ink);font-weight:500}
+.mlink:hover{text-decoration:underline}
 .mnote{font-size:12px;line-height:1.45;color:var(--dim);margin:6px 0 0}
 #drvText{font-size:12.5px;line-height:1.35;min-height:2.7em}
 #driveWrap{flex:1;min-height:0;position:relative}
@@ -354,6 +357,28 @@ html,body{touch-action:manipulation}
           <button class="iconbtn" id="menuClose">Đóng</button>
         </div>
         <div id="menuList" style="display:flex;flex-direction:column;gap:6px"></div>
+        <!-- Link để thẳng trong HTML (không tạo bằng JS) để Google thấy được các trang hướng dẫn -->
+        <nav id="menuDocs" aria-label="Tài liệu học">
+          <div class="mhead">Tài liệu học</div>
+          <a class="mlink" href="/huong-dan">Hướng dẫn, barem điểm và câu hỏi thường gặp →</a>
+          <a class="mlink" href="/ly-thuyet/">Thi thử lý thuyết hạng B, bộ 600 câu →</a>
+          <a class="mlink" href="/120-tinh-huong-mo-phong/">120 tình huống mô phỏng dạng trắc nghiệm →</a>
+          <a class="mlink" href="/sa-hinh/">Hướng dẫn 11 bài sa hình, có video →</a>
+          <div class="mdocs">
+            <a class="mlink" href="/sa-hinh/xuat-phat">1. Xuất phát</a>
+            <a class="mlink" href="/sa-hinh/dung-xe-nhuong-nguoi-di-bo">2. Nhường người đi bộ</a>
+            <a class="mlink" href="/sa-hinh/dung-khoi-hanh-ngang-doc">3. Dừng và khởi hành ngang dốc</a>
+            <a class="mlink" href="/sa-hinh/vet-banh-xe-duong-vong-vuong-goc">4. Vệt bánh xe, đường vòng vuông góc</a>
+            <a class="mlink" href="/sa-hinh/nga-tu-den-tin-hieu">5. Ngã tư có đèn tín hiệu</a>
+            <a class="mlink" href="/sa-hinh/duong-vong-quanh-co">6. Đường vòng quanh co</a>
+            <a class="mlink" href="/sa-hinh/ghep-xe-doc">7. Ghép xe dọc</a>
+            <a class="mlink" href="/sa-hinh/ghep-xe-ngang">8. Ghép xe ngang</a>
+            <a class="mlink" href="/sa-hinh/duong-sat">9. Chỗ có đường sắt</a>
+            <a class="mlink" href="/sa-hinh/thay-doi-so">10. Thay đổi số trên đường bằng</a>
+            <a class="mlink" href="/sa-hinh/ket-thuc">11. Kết thúc</a>
+            <a class="mlink" href="/sa-hinh/tinh-huong-nguy-hiem">Tình huống nguy hiểm</a>
+          </div>
+        </nav>
       </div>
     </div>
   </section>
@@ -839,10 +864,6 @@ function openMenu(){
   head('Thi sa hình hạng B');add(EXAM_FULL,'');
   head('Luyện từng bài thi');EXAM_SINGLES.forEach(l=>add(l,ST[l.ids[0]].no||'!'));
   const note=document.createElement('p');note.className='mnote';note.textContent=EXAM_NOTE;list.appendChild(note);
-  const guide=document.createElement('a');guide.className='mlink';guide.href='huong-dan';guide.textContent='Hướng dẫn, barem điểm và câu hỏi thường gặp →';list.appendChild(guide);
-  const sh=document.createElement('a');sh.className='mlink';sh.href='sa-hinh/';sh.textContent='Hướng dẫn chi tiết từng bài sa hình, có video →';list.appendChild(sh);
-  const lt=document.createElement('a');lt.className='mlink';lt.href='ly-thuyet/';lt.textContent='Thi thử lý thuyết hạng B, bộ 600 câu →';list.appendChild(lt);
-  const mp=document.createElement('a');mp.className='mlink';mp.href='120-tinh-huong-mo-phong/';mp.textContent='120 tình huống mô phỏng dạng trắc nghiệm →';list.appendChild(mp);
   $('menu').hidden=false;
 }
 $('lessonName').onclick=openMenu;
