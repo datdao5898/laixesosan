@@ -7,7 +7,7 @@
   "durable_objects": { "bindings": [{ "name": "KHO", "class_name": "Kho" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Kho"] }],
   // Mã công khai của Google, không phải mật khẩu. Để trống thì phần đăng nhập tắt.
-  "vars": { "GOOGLE_CLIENT_ID": "" },
+  "vars": { "GOOGLE_CLIENT_ID": "315323705822-ps0nut96kk4a73vtk901m77kcvvlo69h.apps.googleusercontent.com" },
   "keep_vars": true,
   "observability": { "enabled": true }
 }

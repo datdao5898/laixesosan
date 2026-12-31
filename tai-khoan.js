@@ -2,7 +2,7 @@
    Không đăng nhập thì mọi thứ vẫn chạy như cũ, tiến độ chỉ nằm trong trình duyệt. Phần máy chủ: functions/api/[[duong]].js */
 (function(){
   /* Mã ứng dụng Google, được phép công khai. Chưa có thì không hiện nút trên trang thật */
-  var MA='';
+  var MA='315323705822-ps0nut96kk4a73vtk901m77kcvvlo69h.apps.googleusercontent.com';
   var thu=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   if(!MA&&thu)MA='thu-tren-may';
   if(!MA)return;
