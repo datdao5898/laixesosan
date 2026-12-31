@@ -3,7 +3,7 @@ const FOVS=[[.40,'rộng'],[.47,'vừa'],[.58,'hẹp']],look={yaw:0,drag:0,back:
 const BASE_PITCH=-.115,EXPO=.74;
 const TS=[['troi','troi.webp',1],['mt','moitruong.webp',0],['cay','cay.webp',1],['cayBong','cay-bong.webp',0],['nhua','nhua_d.webp',1],['nhuaN','nhua_n.webp',0],['betong','betong_d.webp',1],['betongN','betong_n.webp',0],['co1','co1.webp',1],['co2','co2.webp',1],['coN','co_n.webp',0],['vimo','vimo.webp',0],['aoI','ao_in.webp',0],['aoE','ao_ex.webp',0]];
 async function taiHinh(bao){
-  let xong=0;const N=TS.length+2,b=()=>bao(++xong/N),L=new T.TextureLoader().setPath('assets/'),G=new GLTFLoader().setPath('assets/').setMeshoptDecoder(MeshoptDecoder),an=V.r.capabilities.getMaxAnisotropy();
+  let xong=0;const N=TS.length+2,b=()=>bao(++xong/N),L=new T.TextureLoader().setPath('/v2/assets/'),G=new GLTFLoader().setPath('/v2/assets/').setMeshoptDecoder(MeshoptDecoder),an=V.r.capabilities.getMaxAnisotropy();
   const tex=TS.map(async([k,f,s])=>{const t=await L.loadAsync(f);t.colorSpace=s?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,an);
     if(k==='troi'){t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;t.minFilter=T.LinearFilter}if(k==='cay'||k==='cayBong'){t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.anisotropy=4}if(k.startsWith('ao'))t.flipY=false;V.tex[k]=t;b()});
   const g=['cabin.glb','body.glb'].map(async f=>{const m=await G.loadAsync(f);b();return m.scene});
@@ -83,8 +83,12 @@ function datHinh(){
   V.q=1;V.qt=0;V.ema=16.7;V.cho=5000;V.lenLuc=0;if(V.r&&V.ready)kichThuoc(true);
 }
 /* Giữ hình mượt: chậm thì chuyển sang mức Nhẹ trước, vẫn chậm mới giảm độ nét; hết chậm thì tăng nét trở lại */
+/* Đã giảm hết mức mà vẫn dưới 25 hình/giây thì mời về bản cũ, chỉ nhắc một lần */
+function moiV1(){if(V.daMoi)return;V.daMoi=true;$('chamV1').hidden=false;track('slow_hint',{})}
 function giuMuot(ms){
-  if(ms>200)return;V.ema+=(ms-V.ema)*.04;V.qt+=ms;V.lenLuc+=ms;if(V.qt<1400)return;
+  if(ms>200){V.lu=(V.lu||0)+1;if(V.lu>7)moiV1();return}
+  V.lu=0;V.tre=V.ema>40&&V.q<=.56?(V.tre||0)+ms:0;if(V.tre>6000)moiV1();
+  V.ema+=(ms-V.ema)*.04;V.qt+=ms;V.lenLuc+=ms;if(V.qt<1400)return;
   if(V.ema>20.5&&!opt.hinh&&V.may==='dep'){if(V.qt<2600)return;V.may='nhe';datHinh();syncOpts();return}
   if(V.ema>25&&V.q>.55){if(V.lenLuc<9000&&V.daLen)V.cho=Math.min(120000,V.cho*3);V.q=Math.max(.55,V.q*.86);V.qt=0;V.daLen=false;kichThuoc(true)}
   else if(V.ema<18&&V.q<1&&V.qt>V.cho){V.q=Math.min(1,V.q*1.1);V.qt=0;V.lenLuc=0;V.daLen=true;kichThuoc(true)}

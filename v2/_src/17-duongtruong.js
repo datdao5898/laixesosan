@@ -15,7 +15,7 @@ const DUONG={id:'duong',name:'Thi đường trường 2 km',sub:'Xuất phát, t
 const DUONG_DAI={...DUONG,id:'duong-5km',name:'Chạy đường trường 5 km',sub:'Đi dài hơn, nhiều lượt quay đầu và tăng giảm số'};DUONG_DAI.km=5;
 const DUONG_LE=[['start',DUONG.pose],['tang',poPho(-380,PHO.LAN2,1)],['giam',poPho(-380,PHO.LAN2,1)],['quay',poPho(360,PHO.LAN1,1)],['ket',poPho(-200,PHO.LAN2,1)]].map(([k,pose])=>({id:'duong-'+k,name:BAI_DUONG[k].ten,sub:'Luyện riêng, chấm điểm như thi thật',exam:true,duong:true,le:k,ids:[],steps:[],pose}));
 /* ---- Tiếng loa trên xe ---- */
-const LOA={b:null,het:0,ds:[],tai(){if(this.b||!snd.ac)return;this.b={};for(const k in NOI_DAI)fetch(`assets/noi/${k}.mp3`).then(r=>r.ok?r.arrayBuffer():null).then(a=>a&&snd.ac.decodeAudioData(a)).then(x=>{if(x)this.b[k]=x}).catch(()=>{})},
+const LOA={b:null,het:0,ds:[],tai(){if(this.b||!snd.ac)return;this.b={};for(const k in NOI_DAI)fetch(`/v2/assets/noi/${k}.mp3`).then(r=>r.ok?r.arrayBuffer():null).then(a=>a&&snd.ac.decodeAudioData(a)).then(x=>{if(x)this.b[k]=x}).catch(()=>{})},
   im(){for(const q of this.ds)try{q.stop()}catch(e){}this.ds=[];this.het=0},
   noi(k){this.tai();const a=snd.ac;if(!a||!opt.sound||!this.b[k]||a.state!=='running')return;const t=Math.max(a.currentTime+.05,this.het+.12);if(t-a.currentTime>5&&k.startsWith('tru'))return;
     const q=a.createBufferSource(),g=a.createGain();q.buffer=this.b[k];g.gain.value=.95;q.connect(g);g.connect(a.destination);q.start(t);this.het=t+this.b[k].duration;this.ds.push(q);q.onended=()=>{this.ds=this.ds.filter(x=>x!==q)}}};

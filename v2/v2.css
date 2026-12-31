@@ -51,10 +51,13 @@ kbd{font:600 11px/1 var(--display);background:#0a0e12;border:1px solid var(--lin
 
 #topbar{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:4;pointer-events:none}#topbar>*{pointer-events:auto}
 .opts{display:flex;gap:5px;margin-left:auto}
-.opts button{background:var(--o2);border:1px solid #ffffff1c;border-radius:6px;padding:4px 8px;font-size:12px}
-@media(max-width:1400px){.hieu b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#dau{gap:6px 8px;padding:0 10px}}
-@media(max-width:1100px){#mucHoc{min-width:0;overflow-x:auto;scrollbar-width:none}#mucHoc button{flex:none}.opts button{padding:0 7px!important;font-size:12.5px!important}#mucHoc .tk-mo{max-width:84px}}
-@media(max-width:1180px){.opts kbd,#optFov{display:none}#mucHoc button{padding:0 7px;font-size:13px}}
+.opts button,#moV1{background:var(--o2);border:1px solid #ffffff1c;border-radius:6px;padding:4px 8px;font-size:12px}#moV1{color:var(--ink);text-decoration:none;font-weight:600;display:flex;align-items:center}#moV1:hover{border-color:var(--amber)}
+/* Dải menu tự thu gọn từng bước cho vừa bề rộng (hàm vuaDau): ẩn chữ tên trang, phím tắt, bớt lề, rồi mới ẩn các nút đã có phím hoặc lăn chuột thay */
+.gon1 .hieu b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#dau.gon1{gap:6px 8px;padding:0 10px}
+.gon2 .opts kbd{display:none}.gon2 #mucHoc button{padding:0 8px}.gon2 #mucHoc .tk-mo{max-width:110px}
+.gon3 #mucHoc button{padding:0 6px;font-size:13px}.gon3 .opts{gap:4px}.gon3 .opts button,.gon3 #moV1{padding:4px 6px}.gon3 #mucHoc .tk-mo{max-width:84px}
+.gon4 #optFov,.gon5 #optMini,.gon6 #optHud,.gon7 #optPath,.gon7 #optCam{display:none}
+.gon8 #mucHoc{min-width:0;overflow-x:auto;scrollbar-width:none}.gon8 #mucHoc button{flex:none}.opts button,#moV1{white-space:nowrap;flex:none}
 @media(max-width:940px){#dau{overflow-x:auto}}
 .opts button:hover,.hang button:hover,.nho:hover{border-color:var(--amber)}
 .opts button[aria-pressed="false"]{color:#7f8d99}.opts #optView{border-color:var(--amber);color:var(--amber);font-weight:600}
@@ -69,7 +72,7 @@ kbd{font:600 11px/1 var(--display);background:#0a0e12;border:1px solid var(--lin
 
 #trai{left:14px;bottom:14px;padding:8px;display:flex;flex-direction:column;gap:6px;width:318px}
 .hang{display:flex;gap:6px;align-items:center}
-.hang button{flex:1;min-width:0;background:var(--o2);border:1px solid var(--line);border-radius:6px;padding:6px 6px;font-size:12px;white-space:nowrap;touch-action:none}
+.hang button{flex:1 1 auto;min-width:0;background:var(--o2);border:1px solid var(--line);border-radius:6px;padding:6px 6px;font-size:12px;white-space:nowrap;touch-action:none}
 #blinkL.on,#blinkR.on{background:var(--amber);border-color:var(--amber);color:#201400;font-weight:600}#blinkL.on kbd,#blinkR.on kbd,#btnBelt.on kbd,#btnHb.on kbd,#btnHaz.on kbd{color:var(--ink)}
 #btnIgn.on{border-color:var(--gas);color:var(--gas)}#btnHb.on,#btnHaz.on{background:var(--brake);border-color:var(--brake);color:#fff}#btnBelt.on{background:var(--gas);border-color:var(--gas);color:#08210f}
 
@@ -110,3 +113,4 @@ kbd{font:600 11px/1 var(--display);background:#0a0e12;border:1px solid var(--lin
 @media (max-width:1280px),(max-height:700px){#lesson{width:318px;padding:10px 12px}#stepText{font-size:15.5px}#stepWhy{font-size:12px}#mini{width:164px;height:116px}#coach{font-size:13.5px}}
 @media (max-width:900px){#trai{width:auto;right:14px;bottom:188px}#stepWhy,#stepKeys,#mini,#reco{display:none}#phai{left:14px;justify-content:space-between}#pedals{flex:1;grid-template-columns:repeat(3,1fr)}#hopSo .goi{display:none}#coach{top:auto;bottom:310px;max-width:90vw}#doc{width:92px}}
 @media (prefers-reduced-motion:reduce){.glow,#dangerFlash{animation:none}.glow{box-shadow:0 0 0 3px var(--amber)}}
+#taiV1{color:var(--dim);font-size:13.5px}#chamV1{background:var(--o2);border:1px solid var(--amber);border-radius:6px;padding:7px 10px;font-size:13px;font-weight:600;color:var(--amber);text-decoration:none;pointer-events:auto}

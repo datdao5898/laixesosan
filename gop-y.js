@@ -22,7 +22,7 @@
   '#gopY fieldset label:has(:checked){background:var(--g-chon);border-color:var(--g-chon);color:var(--g-tren)}#gopY fieldset label:has(:focus-visible){outline:3px solid var(--g-chon);outline-offset:2px}'+
   '#gopY textarea,#gopY input[type=email]{width:100%;font:inherit;color:inherit;background:transparent;border:1.5px solid var(--g-vien);border-radius:10px;padding:10px 12px}'+
   '#gopY textarea{min-height:120px;resize:vertical;display:block}#gopY input[type=email]{min-height:46px}'+
-  '#gopY [aria-invalid=true]{border-color:#e0523f}#gopY .g-ghi{font-size:14px;color:var(--g-mo)}#gopY .g-ghi a{color:inherit}'+
+  '#gopY [aria-invalid=true]{border-color:#e0523f}'+
   '#gopY .g-loi{color:#e0523f;font-weight:600}#gopY .g-loi:empty{display:none}#gopY .g-bay{position:absolute;left:-9999px}'+
   '#gopY .g-gui{min-height:50px;border:0;border-radius:10px;background:var(--g-chon);color:var(--g-tren);font-weight:700;font-size:16px}#gopY .g-gui[disabled]{opacity:.6;cursor:default}'+
   '.hd .g-mo{margin-left:auto;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;background:none;font-weight:600}'+
@@ -40,7 +40,7 @@
       '<label><span class="g-nhan">Email của bạn, nếu muốn nhận trả lời</span><input type="email" name="email" autocomplete="email" maxlength="120"></label>'+
       '<input class="g-bay" type="checkbox" name="botcheck" tabindex="-1" aria-hidden="true">'+
       '<p class="g-loi" role="alert"></p><button class="g-gui">Gửi góp ý</button>'+
-      '<p class="g-ghi">Thư gửi kèm tên trang, bài đang mở, loại trình duyệt và cỡ màn hình để dễ tìm lỗi. Xem <a href="/chinh-sach-bao-mat.html" target="_blank" rel="noopener">chính sách bảo mật</a>.</p></form>'+
+      '</form>'+
       '<div class="g-xong" hidden><h2 tabindex="-1">Đã gửi, cảm ơn bạn!</h2><p>Nếu bạn có để lại email, chúng tôi sẽ trả lời qua đó.</p><button type="button" class="g-gui">Quay lại trang</button></div>';
     document.body.appendChild(h);
     var f=h.querySelector('form'),x=h.querySelector('.g-xong'),loi=h.querySelector('.g-loi'),gui=f.querySelector('.g-gui'),o=f.noidung,m=f.email;

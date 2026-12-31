@@ -81,6 +81,9 @@ function frame(t){
   veKhung(t,dt);drawMini(t);renderUI(t);
 }
 syncOpts();
+/* Nút về bản cũ giữ nguyên bài sa hình đang mở qua link */
+if(/[?&]bai=(?!duong-truong)/.test(location.search))for(const k of['moV1','taiV1','chamV1'])$(k).href='/v1/'+location.search;
+$('moV1').onclick=()=>track('v1_menu',{});
 function moBai(){ /* Mở thẳng một bài sa hình từ trang /sa-hinh/<slug>: ?bai=<slug> */
   const DEEP={'xuat-phat':'start','dung-xe-nhuong-nguoi-di-bo':'ped','vet-banh-xe-duong-vong-vuong-goc':'vet','nga-tu-den-tin-hieu':'light','duong-vong-quanh-co':'curve','dung-khoi-hanh-ngang-doc':'hill','ghep-xe-doc':'doc','ghep-xe-ngang':'ngang','duong-sat':'rail','thay-doi-so':'gear','ket-thuc':'finish','tinh-huong-nguy-hiem':'danger'};
   let k=null,q='';try{q=new URLSearchParams(location.search).get('bai')||'';k=DEEP[q]}catch(e){}
@@ -102,10 +105,10 @@ $('welcome').addEventListener('click',e=>{if(e.target===$('welcome'))closeWelcom
 
 /* ---------- Khởi động ---------- */
 async function khoiDong(){
-  if(matchMedia('(pointer:coarse) and (max-width:1000px)').matches&&!/[?&]mo=1/.test(location.search)){$('taiO').hidden=true;$('taiChu').innerHTML='Bản v2 làm cho máy tính có bàn phím. Trên điện thoại, <a href="/">bản thường</a> dễ lái hơn. <a href="?mo=1">Vẫn mở bản v2</a>';return}
+  if(matchMedia('(pointer:coarse) and (max-width:1000px)').matches&&!/[?&]mo=1/.test(location.search)){$('taiO').hidden=$('taiV1').hidden=true;$('taiChu').innerHTML='Bản này làm cho máy tính có bàn phím. Trên điện thoại và máy tính bảng, <a href="/v1/">bản cũ (v1)</a> dễ lái hơn. <a href="?mo=1'+(/[?&]bai=[\w-]+/.exec(location.search)||[''])[0].replace('?','&')+'">Vẫn mở bản này</a>';return}
   const bao=(p,m)=>{$('taiThanh').style.width=Math.round(p*100)+'%';if(m)$('taiChu').textContent=m};
   try{V.r=new T.WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance',stencil:false})}catch(e){}
-  if(!V.r){$('taiChu').innerHTML='Máy hoặc trình duyệt này không chạy được đồ họa 3D. Anh chị dùng <a href="/">bản thường</a> nhé.';$('taiO').hidden=true;return}
+  if(!V.r){$('taiChu').innerHTML='Máy hoặc trình duyệt này không chạy được đồ họa 3D. Anh chị dùng <a href="/v1/">bản cũ (v1)</a> nhé.';$('taiO').hidden=$('taiV1').hidden=true;return}
   try{
     dungCanhChung();const{cab,body}=await taiHinh(p=>bao(p*.86));bao(.9,'Đang dựng sân tập...');await new Promise(r=>setTimeout(r,30));
     try{await document.fonts.load('800 40px "Be Vietnam Pro"','TẬP LÁI');await document.fonts.load('600 40px "Chakra Petch"')}catch(e){}
@@ -113,7 +116,7 @@ async function khoiDong(){
     /* Dựng sẵn hiệu ứng cho màn hình và cho gương, card làm song song nên đỡ phải chờ */
     try{datMay(1280,720,.1);const c=[V.r.compileAsync(V.sc,V.cam)];V.r.setRenderTarget(X.guong.giua.rt);c.push(V.r.compileAsync(V.sc,V.cam));V.r.setRenderTarget(null);await Promise.race([Promise.all(c),new Promise(r=>setTimeout(r,12000))])}catch(e){}
     bao(1);
-  }catch(e){console.error(e);$('taiChu').innerHTML='Không tải được hình. Kiểm tra mạng rồi <a href="">tải lại trang</a>, hoặc dùng <a href="/">bản thường</a>.';$('taiO').hidden=true;return}
+  }catch(e){console.error(e);$('taiChu').innerHTML='Không tải được hình. Kiểm tra mạng rồi <a href="">tải lại trang</a>, hoặc dùng <a href="/v1/">bản cũ (v1)</a>.';$('taiO').hidden=$('taiV1').hidden=true;return}
   let seen=null;try{seen=localStorage.getItem('sts2-welcome')}catch(e){}
   /* Vài khung hình đầu máy còn dựng hiệu ứng nên giật: giữ màn chờ tới khi vẽ xong rồi mới mở */
   let con=4;const cho=()=>{if(V.dangTai||--con>0)return requestAnimationFrame(cho);$('tai').classList.add('xong');setTimeout(()=>{$('tai').hidden=true;if(!seen)openWelcome()},520)};

@@ -9,7 +9,7 @@ const HOC={
   duong:()=>[{so:'★',ten:DUONG.name,bai:DUONG},{so:'★',ten:DUONG_DAI.name,bai:DUONG_DAI},...DUONG_LE.map((l,i)=>({so:i+1,ten:l.name,bai:l}))],
   lythuyet:()=>[['Học theo từng bài','#loTrinh'],['60 câu điểm liệt','#on-liet'],['Biển báo, vạch kẻ đường','#on-5'],['Quy tắc giao thông','#on-1'],['Sa hình và tình huống','#on-6'],['Ôn lại câu làm sai','#on-sai'],['Thi thử 30 câu','']].map(([ten,h])=>({ten,di:'/ly-thuyet/'+h})),
   mophong:()=>[['Học theo nhóm tình huống','#loTrinh'],['Xem cả 120 tình huống','#tat-ca'],['Ôn lại chỗ làm sai','#on-sai']].map(([ten,h])=>({ten,di:'/120-tinh-huong-mo-phong/'+h})),
-  huongdan:()=>[{ten:'Phím bấm và cách dùng',lam:()=>openWelcome()},{ten:'Điểm bám côn là gì',di:'/huong-dan#diem-bam'},{ten:'Các bước nổ máy, xuất phát',di:'/huong-dan#xuat-phat'},{ten:'Cách chấm điểm sa hình',di:'/huong-dan#cham-diem'},{ten:'Câu hỏi thường gặp',di:'/huong-dan#hoi-dap'},{ten:'Bản cũ, chạy nhẹ hơn',di:'/'}],
+  huongdan:()=>[{ten:'Phím bấm và cách dùng',lam:()=>openWelcome()},{ten:'Điểm bám côn là gì',di:'/huong-dan#diem-bam'},{ten:'Các bước nổ máy, xuất phát',di:'/huong-dan#xuat-phat'},{ten:'Cách chấm điểm sa hình',di:'/huong-dan#cham-diem'},{ten:'Câu hỏi thường gặp',di:'/huong-dan#hoi-dap'},{ten:'Bản cũ (v1), chạy nhẹ hơn',di:'/v1/'}],
 };
 const LOI_BANG={lai:'Chọn bài để tập ngay trên sân',sahinh:'Bấm tên bài để vào lái, bấm Cách làm để xem các bước và video',duong:'Chạy trên phố có xe cộ, loa trên xe báo bài và chấm điểm',lythuyet:'Bộ 600 câu lý thuyết, mở ở thẻ mới',mophong:'120 tình huống mô phỏng, mở ở thẻ mới',huongdan:'Hướng dẫn và giải đáp'};
 let bangMo='';
@@ -37,3 +37,10 @@ function moBang(k){
 document.querySelectorAll('#mucHoc [data-mo]').forEach(b=>{b.onclick=()=>moBang(b.dataset.mo)});
 $('bangDong').onclick=()=>dongBang(true);
 document.addEventListener('pointerdown',e=>{if(bangMo&&!e.target.closest('#bangHoc,#mucHoc'))dongBang()});
+/* Dải menu vừa bề rộng màn hình dù góc nhìn nào, tên người đăng nhập dài ngắn ra sao; nút Bản cũ luôn thấy */
+function vuaDau(){
+  const d=$('dau');d.className='';const o=d.querySelector('.opts');
+  for(let i=1;i<9&&(d.scrollWidth>d.clientWidth||o.getBoundingClientRect().right>innerWidth);i++)d.classList.add('gon'+i);
+}
+addEventListener('resize',vuaDau);
+{const r=new ResizeObserver(vuaDau);r.observe($('mucHoc'));r.observe(document.querySelector('#dau .opts'))}
