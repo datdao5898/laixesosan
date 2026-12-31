@@ -1,5 +1,5 @@
-/* Tài khoản người học, chạy trên Cloudflare Pages Functions, dữ liệu ở Cloudflare D1.
-   Cần khai báo trong Cloudflare: gắn D1 tên biến DB; biến GOOGLE_CLIENT_ID; biến ADMIN (email được xem trang quản trị, cách nhau dấu phẩy).
+/* Tài khoản người học. index.js gọi onRequest ở đây, dữ liệu nằm trong kho SQLite của Cloudflare (Durable Object Kho).
+   GOOGLE_CLIENT_ID khai trong wrangler.jsonc (mã công khai). ADMIN là email được xem trang quản trị, cách nhau dấu phẩy, khai dạng Secret trong Cloudflare để không lộ trong mã nguồn.
    Đăng nhập bằng Google: máy chủ tự kiểm chữ ký của Google, web không bao giờ thấy hay giữ mật khẩu. */
 const NGAY=86400,HAN=90*NGAY,COOKIE='__Host-phien';
 const LENH=[
