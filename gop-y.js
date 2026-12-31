@@ -2,7 +2,7 @@
    Góp ý gửi qua Web3Forms rồi tới hộp thư của người làm trang. Mã dưới đây được phép để công khai:
    nó chỉ gửi được thư tới đúng một hộp thư, không đọc được gì và không lộ địa chỉ thư. */
 (function(){
-  var MA='';
+  var MA='82337ebc-2e90-4952-88dc-b82a5375de0c';
   var thu=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   /* Chưa có mã thì không hiện nút trên trang thật, để không ai viết góp ý rồi mất */
   if(!MA&&!thu)return;
