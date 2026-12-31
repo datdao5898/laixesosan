@@ -22,6 +22,13 @@ Góc nhìn khoang lái vẽ bằng WebGL qua [three.js](https://threejs.org) (gi
 
 Góc nhìn từ ngoài xe dùng mẫu xe 3D [“Midsize luxury sedan”](https://sketchfab.com/3d-models/midsize-luxury-sedan-dab00c8791c34b6aab2130e68de6c2cb) của MaG80, giấy phép [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bản trong `vendor/car-sedan-1.glb` đã bỏ vô lăng, bóng đổ và ảnh nền, nén toạ độ; sơn, kính, đèn được thay bằng chất liệu riêng khi chạy. Tải mẫu lỗi thì dùng mẫu xe tự dựng bằng code.
 
+## Bản v2 (`v2/`)
+
+Khoang lái và sân thi 3D dựng bằng three.js, cho máy tính có bàn phím. Mã nguồn chia nhỏ trong `v2/_src/`, ghép theo thứ tự tên rồi đóng gói bằng esbuild (kèm gói `three`) thành `v2/app.js`; sửa trong `_src`, không sửa thẳng `app.js`. Có hai mức hình Đẹp và Nhẹ, web tự chọn theo tốc độ của máy. Cách chạy xe, bài tập và chấm điểm tách ra từ `index.html`.
+
+- Mẫu xe: [“2014 Toyota Corolla E180 EU (with interior)”](https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8) của Armored Wave, giấy phép [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), đã sửa thành xe số sàn và bỏ biểu trưng. Dòng ghi công trong menu chọn bài phải giữ lại.
+- Cây, bầu trời, ảnh vật liệu: [Poly Haven](https://polyhaven.com) và [ambientCG](https://ambientcg.com), CC0.
+
 ## Pháp lý
 
 - [Điều khoản sử dụng](dieu-khoan.html)

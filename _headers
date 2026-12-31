@@ -10,5 +10,8 @@
 /ly-thuyet/img/*
   Cache-Control: public, max-age=604800
 
+/v2/assets/*
+  Cache-Control: public, max-age=604800
+
 /vendor/*
   Cache-Control: public, max-age=2592000
