@@ -5,7 +5,7 @@ const needEngine=s=>s.engine||s.crank>0?null:{m:'Máy đang tắt. Đạp côn r
 const needGear=g=>s=>s.gear===g?null:{m:`Xe cần ở số ${g==='R'?'lùi (R)':g}. Đạp hết côn rồi vào số.`,hl:['clutch','shifter']};
 const needHbOff=s=>s.hb?{m:'Phanh tay vẫn đang kéo. Nhả phanh tay.',hl:['hb']}:null;
 const needHbOn=s=>s.hb?null:{m:'Phanh tay đã nhả quá sớm. Đạp phanh cho xe dừng rồi kéo lại phanh tay.',hl:['brake','hb']};
-const K={clutch:['Space','giữ để đạp côn'],bite:['X','giữ ở điểm bám'],gas:['I','ga'],brake:['K','phanh'],hb:['H','phanh tay'],ign:['F','nổ máy'],steer:['J L','đánh lái'],bl:['Q','xi nhan trái'],br:['E','xi nhan phải'],belt:['T','dây an toàn'],haz:['G','đèn khẩn cấp'],view:['V','đổi góc nhìn'],look:['B','nhìn sau'],side:['Z C','nhìn trái, phải']};
+const K={clutch:['Space','giữ để đạp côn'],bite:['X','giữ ở điểm bám'],gas:['I','ga'],hold:['S','giữ đều ga'],brake:['K','phanh'],hb:['H','phanh tay'],ign:['F','nổ máy'],steer:['J L','đánh lái'],bl:['Q','xi nhan trái'],br:['E','xi nhan phải'],belt:['T','dây an toàn'],haz:['G','đèn khẩn cấp'],view:['V','đổi góc nhìn'],look:['B','nhìn sau'],side:['Z C','nhìn trái, phải']};
 const startPos=(rest={})=>Object.assign({engine:true,gear:'N',hb:false},rest);
 function departSteps(g='1',target=10){return[
   {t:`Đạp côn, vào số ${g}, nhả côn từ từ rồi thêm ga tới ${target} km/h`,why:'Khi xe bắt đầu bò mới thêm ga. Nhả côn nhanh là chết máy.',keys:['clutch','gas'],hl:['clutch','shifter','gas'],need:[needEngine,needHbOff],done:s=>s.gear===g&&kmh(s)>=target&&s.clutch<.25}]}
@@ -62,9 +62,9 @@ turnLesson('left','Rẽ trái','Đi qua tâm giao lộ rồi mới vào làn',-1
 {id:'hill',name:'Khởi hành ngang dốc',sub:'Dốc 10%, không để xe trôi lùi',pose:{x:58,y:-62,h:Math.PI,engine:true,gear:'N',hb:true},zone:{x:43,y:-62,w:9,h:3.8},steps:[
   {t:'Đạp hết côn, vào số 1',why:'Xe đang đứng giữa dốc, nhờ có phanh tay giữ lại.',keys:['clutch'],hl:['clutch','shifter'],need:[needEngine,needHbOn],done:s=>s.gear==='1'},
   {t:'Nhả côn tới điểm bám rồi giữ nguyên',why:'Giữ X. Vòng tua tụt nhẹ, đầu xe hơi trồi lên. Lúc này máy đã bắt đầu kéo xe.',keys:['bite'],hl:['clutch'],need:[needEngine,needGear('1'),needHbOn],done:s=>clutchEngage(s.clutch)>.03&&s.hb},
-  {t:'Thêm ga tới khoảng 1800 vòng',why:'Dốc cần nhiều lực hơn đường bằng, không có ga là chết máy.',keys:['gas','bite'],hl:['gas'],need:[needEngine,needGear('1'),needHbOn],done:s=>s.we*RPM>1500&&s.gas>.05},
-  {t:'Vẫn giữ ga và nửa côn, nhả phanh tay',why:'Máy đã đỡ xe, nên xe không bị trôi lùi. Nếu xe vẫn trôi, thêm ga và nhả thêm chút côn.',keys:['hb'],hl:['hb'],need:[needEngine,needGear('1')],done:s=>!s.hb},
-  {t:'Nhả côn dần, giữ ga, chạy lên đỉnh dốc',why:'Đi tới ô sáng trên đỉnh dốc.',keys:['gas'],hl:['clutch','gas'],need:[needEngine,needGear('1'),needHbOff],done:s=>inZone(s,{x:43,y:-62,w:9,h:3.8})},
+  {t:'Thêm ga tới khoảng 1800 vòng',why:'Dốc cần nhiều lực hơn đường bằng, không có ga là chết máy. Giữ S thì chân ga đứng yên ở mức này.',keys:['gas','hold','bite'],hl:['gas'],need:[needEngine,needGear('1'),needHbOn],done:s=>s.we*RPM>1500&&s.gas>.05},
+  {t:'Vẫn giữ ga và nửa côn, nhả phanh tay',why:'Máy đã đỡ xe, nên xe không bị trôi lùi. Nếu xe vẫn trôi, thêm ga và nhả thêm chút côn.',keys:['hb','bite','hold'],hl:['hb'],need:[needEngine,needGear('1')],done:s=>!s.hb},
+  {t:'Nhả côn dần, giữ ga, chạy lên đỉnh dốc',why:'Đi tới ô sáng trên đỉnh dốc.',keys:['gas','hold'],hl:['clutch','gas'],need:[needEngine,needGear('1'),needHbOff],done:s=>inZone(s,{x:43,y:-62,w:9,h:3.8})},
 ]},
 ];
 const FREE={id:'free',name:'Lái tự do',sub:'Toàn bộ sân tập, không có bài',pose:{x:-85,y:2,h:0,engine:false,gear:'N',hb:true},steps:[]};

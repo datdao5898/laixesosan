@@ -93,10 +93,10 @@
   function so(){var m=trenMay();return[['Bài lái đã xong',Object.keys(m.done).length],['Câu lý thuyết đã làm',Object.keys(m.lt).length+' / 600'],['Tình huống mô phỏng đã học',Object.keys(m.mp).length+' / 120']]}
   function veHop(){
     if(!h)return;
-    h.innerHTML=nguoi?'<h2 id="tkTen" tabindex="-1">Chào '+esc(nguoi.ten)+'</h2><button class="tk-dong">Đóng</button><p>Đang đăng nhập bằng '+esc(nguoi.email||'Google')+'. Bài đã học được giữ lại khi đổi máy.</p><ul>'+so().map(function(x){return'<li>'+x[0]+'<b>'+x[1]+'</b></li>'}).join('')+'</ul>'+
+    h.innerHTML=nguoi?'<h2 id="tkTen" tabindex="-1">Chào '+esc(nguoi.ten)+'</h2><button class="tk-dong">Đóng</button><p>Đang đăng nhập bằng '+esc(nguoi.email||'Google')+'. Tiến độ học được lưu trên mọi thiết bị.</p><ul>'+so().map(function(x){return'<li>'+x[0]+'<b>'+x[1]+'</b></li>'}).join('')+'</ul>'+
       '<div class="tk-hang">'+(nguoi.admin?'<a class="tk-link" href="/quan-tri/" style="align-self:center;margin-right:auto">Xem người học</a>':'')+'<button class="tk-ra">Đăng xuất</button><button class="tk-xoa">Xóa tài khoản</button></div><p class="tk-bao" role="status"></p>'
-      :'<h2 id="tkTen" tabindex="-1">Đăng nhập để giữ bài đã học</h2><button class="tk-dong">Đóng</button><p>Học dở trên máy này, mở máy khác vẫn thấy bài đã xong. Không đăng nhập thì web vẫn dùng được đầy đủ.</p><div class="tk-g"></div><p class="tk-bao" role="status"></p>'+
-      '<p class="tk-ghi">Trang chỉ nhận tên và email từ Google, không thấy mật khẩu của bạn. Bạn xóa tài khoản được bất cứ lúc nào. Xem <a href="/chinh-sach-bao-mat.html" target="_blank" rel="noopener">chính sách bảo mật</a>.</p>';
+      :'<h2 id="tkTen" tabindex="-1">Lưu tiến độ học</h2><button class="tk-dong">Đóng</button><p>Đăng nhập để tiến độ bài lái, lý thuyết và mô phỏng luôn theo bạn trên mọi thiết bị. Chưa đăng nhập, bạn vẫn học được toàn bộ nội dung.</p><div class="tk-g"></div><p class="tk-bao" role="status"></p>'+
+      '<p class="tk-ghi">Trang chỉ nhận tên và email từ Google, không biết mật khẩu của bạn. Bạn có thể xóa tài khoản bất cứ lúc nào. Xem <a href="/chinh-sach-bao-mat.html" target="_blank" rel="noopener">chính sách bảo mật</a>.</p>';
     h.querySelector('.tk-dong').onclick=function(){h.close()};
     if(!nguoi){if(h.open)hienNutGoogle();return}
     h.querySelector('.tk-ra').onclick=function(){bao('Đang đăng xuất...');dongBo().then(function(){return api('dang-xuat',{})}).then(function(x){if(x.ma!==200)throw 0;thoat()}).catch(function(){bao('Chưa đăng xuất được. Bạn thử lại giúp nhé.',1)})};

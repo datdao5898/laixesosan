@@ -213,7 +213,7 @@ const ST={
   tick(st,dt){checkStop(st,dt,-58-frontPt()[0],d=>stopResult(d,'Người đi bộ'))},
   done(st){if(!st.stopped)deduct(5,'Người đi bộ: không dừng ở vạch')}},
  hill:{no:3,name:'Dừng và khởi hành xe trên dốc',pose:{x:-62,y:37.75,h:0,engine:true,gear:'N',hb:false},enter:frontIn(-50,-25,31,43),exit:frontIn(-8,2,31,43),
-  text:'Dừng cách vạch không quá 0,5 m. Khởi hành trong 30 giây, không tụt quá 0,5 m. Dùng nửa côn, ga và phanh tay.',keys:['brake','hb','bite','gas'],hl:['brake','hb'],zone:{x:HILL_EXAM.stop-.25,y:37.75,w:.5,h:3.5},
+  text:'Dừng cách vạch không quá 0,5 m. Khởi hành trong 30 giây, không tụt quá 0,5 m. Dùng nửa côn, ga và phanh tay.',keys:['brake','hb','bite','gas','hold'],hl:['brake','hb'],zone:{x:HILL_EXAM.stop-.25,y:37.75,w:.5,h:3.5},
   tick(st,dt){
     const d=HILL_EXAM.stop-frontPt()[0];
     if(!st.stopped&&d<-1)dq('Dốc: không dừng ở vạch');

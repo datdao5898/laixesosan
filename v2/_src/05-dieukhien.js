@@ -14,6 +14,7 @@ addEventListener('keydown',e=>{
     case'KeyL':case'ArrowRight':inp.right=true;break;
     case'Space':inp.clutchKey=true;break;
     case'KeyX':inp.biteKey=true;break;
+    case'KeyS':inp.holdKey=true;break;
     case'KeyB':look.back=true;break;
     case'KeyZ':look.side=-1;break;
     case'KeyC':look.side=1;break;
@@ -33,12 +34,13 @@ addEventListener('keyup',e=>{
     case'KeyL':case'ArrowRight':inp.right=false;break;
     case'Space':inp.clutchKey=false;break;
     case'KeyX':inp.biteKey=false;break;
+    case'KeyS':inp.holdKey=false;break;
     case'KeyB':look.back=false;break;
     case'KeyZ':if(look.side<0)look.side=0;break;
     case'KeyC':if(look.side>0)look.side=0;break;
   }
 });
-addEventListener('blur',()=>{look.back=false;look.side=0;Object.assign(inp,{gasKey:false,brakeKey:false,clutchKey:false,biteKey:false,left:false,right:false})});
+addEventListener('blur',()=>{look.back=false;look.side=0;Object.assign(inp,{gasKey:false,brakeKey:false,clutchKey:false,biteKey:false,holdKey:false,left:false,right:false})});
 
 /* Nút điều khiển ăn ngay khi chạm. Trình duyệt không tạo sự kiện click khi đang có ngón khác giữ
    trên màn hình, mà người lái luôn phải giữ côn trong lúc vào số hoặc nhả phanh tay. */

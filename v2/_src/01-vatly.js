@@ -19,11 +19,16 @@ function clutchEngage(p){const t=clamp((.75-p)/.45,0,1);return t*t*(3-2*t)}
 const HILL={yMin:-66,yMax:-54,up:[48,70],down:[16,38],grade:.1,dir:-1};
 function slopeX(x,y){if(y<HILL.yMin||y>HILL.yMax)return 0;if(x>=HILL.up[0]&&x<=HILL.up[1])return HILL.grade*HILL.dir;if(x>=HILL.down[0]&&x<=HILL.down[1])return -HILL.grade*HILL.dir;return 0}
 function newCar(){return{x:0,y:0,h:0,v:0,we:0,engine:false,crank:0,gear:'N',clutch:0,gas:0,brake:0,hb:true,steer:0,blink:0,blinkTurn:0,tc:0,fd:0,skid:false,offroad:false,belt:false,hazard:false,ev:[]}}
-function newInput(){return{gasKey:false,brakeKey:false,clutchKey:false,biteKey:false,left:false,right:false,gasPtr:null,brakePtr:null,clutchPtr:null,wheelPtr:false}}
+function newInput(){return{gasKey:false,brakeKey:false,clutchKey:false,biteKey:false,holdKey:false,giuGa:null,left:false,right:false,gasPtr:null,brakePtr:null,clutchPtr:null,wheelPtr:false}}
 function approach(v,t,r,dt){return v<t?Math.min(t,v+r*dt):Math.max(t,v-r*dt)}
+const GA_NHE=.3;
 function updatePedals(s,i,dt){
   /* Giữ phím ga: lên nhanh tới 30% rồi tăng chậm, để phím cũng có thể đạp ga nhẹ */
-  s.gas=i.gasPtr!=null?i.gasPtr:approach(s.gas,i.gasKey?1:0,i.gasKey?(s.gas<.3?.85:.22):3,dt);
+  if(i.gasPtr!=null)s.gas=i.gasPtr;
+  else if(i.gasKey)s.gas=approach(s.gas,1,s.gas<.3?.85:.22,dt);
+  else s.gas=i.holdKey&&i.giuGa!=null?approach(s.gas,i.giuGa,.85,dt):approach(s.gas,0,3,dt);
+  /* Phím S giữ đều ga: đang đạp thì đứng yên ở mức đó, chưa đạp thì lên mức ga nhẹ để đề pa */
+  if(!i.holdKey)i.giuGa=null;else if(i.gasPtr!=null||i.gasKey)i.giuGa=s.gas;else if(i.giuGa==null)i.giuGa=s.gas>.04?s.gas:GA_NHE;
   s.brake=i.brakePtr!=null?i.brakePtr:approach(s.brake,i.brakeKey?1:0,i.brakeKey?1.7:5,dt);
   if(i.clutchPtr!=null)s.clutch=i.clutchPtr;
   else if(i.clutchKey)s.clutch=approach(s.clutch,1,4.5,dt);
