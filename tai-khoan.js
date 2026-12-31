@@ -74,7 +74,7 @@
       o.textContent='';google.accounts.id.initialize({client_id:MA,ux_mode:'popup',callback:function(c){
         bao('Đang đăng nhập...');api('dang-nhap',{the:c.credential}).then(function(x){if(x.ma!==200)throw x.ma;return vao(x.j)}).catch(function(){bao('Chưa đăng nhập được. Bạn thử lại giúp nhé.',1);dem('login_error')});
       }});
-      google.accounts.id.renderButton(o,{type:'standard',theme:'outline',size:'large',text:'signin_with',width:280});
+      google.accounts.id.renderButton(o,{type:'standard',theme:'outline',size:'large',text:'signin_with',locale:'vi',width:280});
     }).catch(function(){delete o.dataset.co;o.textContent='';bao('Không mở được nút của Google. Bạn kiểm tra mạng rồi mở lại hộp này.',1)});
   }
   function bao(t,loi){var p=h&&h.querySelector('.tk-bao');if(p){p.textContent=t;p.classList.toggle('loi',!!loi)}}
