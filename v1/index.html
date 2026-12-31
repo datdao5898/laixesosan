@@ -69,7 +69,7 @@ kbd{font:600 11px/1 var(--display);background:#0d1218;border:1px solid var(--lin
   grid-template-rows:minmax(0,1fr) 236px;
   grid-template-areas:"view view view view view" "wheel gauges shifter drive pedals"}
 #view{grid-area:view;position:relative;overflow:hidden;background:#3b4a35;min-height:0}
-#world{position:absolute;inset:0;width:100%;height:100%;display:block}
+#world,#canh3d{position:absolute;inset:0;width:100%;height:100%;display:block}
 .panel{background:var(--panel);position:relative;min-width:0;min-height:0;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .ptitle{font:600 11px/1.2 var(--display);letter-spacing:.09em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;align-items:center;gap:6px}
 #wheelBox{grid-area:wheel}#gaugeBox{grid-area:gauges}#shifterBox{grid-area:shifter}#driveBox{grid-area:drive}#pedalBox{grid-area:pedals}
@@ -253,41 +253,70 @@ html,body{touch-action:manipulation}
   #examLog{font-size:11.5px}
   #examLog.all{max-height:120px}
 }
-/* Điện thoại ngang */
+/* Điện thoại ngang: ngón cái trái lo vô lăng và cần số, ngón cái phải lo bàn đạp; khung bài là một dải mỏng trên cùng để chừa đường */
+.giu,#optMenu,#optNgang,.chiNgang{display:none}
 @media (max-height:520px) and (min-width:560px){
-  #app{grid-template-columns:150px minmax(0,1fr) 170px;grid-template-rows:minmax(0,1fr) 124px;
-    grid-template-areas:"wheel view pedals" "shifter view pedals"}
-  .panel{padding:6px 8px;gap:3px}
-  #driveBox,#mini,#gateHint,#wheelText{display:none}
-  #gaugeBox{grid-area:view;align-self:end;justify-self:center;width:310px;height:84px;flex-direction:row;background:#141a21e6;border-radius:8px 8px 0 0;z-index:3}
-  #gaugeBox .ptitle{display:none}
-  #gaugeBox .ctlrow{flex-direction:column;width:96px}
-  #btnLook{left:auto;right:6px;bottom:auto;top:112px;padding:5px 9px;font-size:12px}
-  #examBtns{left:auto;right:6px;bottom:auto;top:40px;flex-direction:column;align-items:flex-end}
-  #examBtns button{padding:4px 8px;font-size:11.5px}
-  #examHud b{font-size:17px}
+  #app{grid-template-columns:clamp(150px,23vw,196px) minmax(0,1fr) clamp(174px,25vw,214px);grid-template-rows:minmax(0,1fr) minmax(150px,45%);
+    grid-template-areas:"wheel view pedals" "shifter view pedals";
+    padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+  .panel{padding:6px 8px;gap:4px}
+  #driveBox,#mini,#gateHint,#wheelText,.ptitle,#stepNo,#stepWhy,#stepKeys,#dots,#btnMin,#optHelp,#optFov,#optSnd,#optCam,#optPath,.phint,.pv,.pmeta,kbd,.bite span{display:none!important}
+  #shifterBox{padding:4px 2px 6px}
+  .blinks button{min-height:34px}
+  #gaugeBox{grid-area:view;align-self:end;justify-self:stretch;height:80px;flex-direction:row;justify-content:center;border-top:1px solid var(--line);z-index:3}
+  #gaugeWrap{max-width:240px}
+  #gaugeBox .ctlrow{flex-direction:column;width:100px}
+  #gaugeBox .ctlrow button{flex:1;padding:0 4px}
+  #lesson,#lesson.cabin{top:0;left:0;right:0;width:auto;max-width:none;border-width:0 0 1px;border-radius:0;box-shadow:none;padding:5px 8px 6px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+  #lesson .lhead{grid-column:1/-1}
+  #lessonName{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #lesson .iconbtn,#optMenu{display:block;min-height:26px;padding:2px 10px;font-size:12px}
+  #optMenu{color:var(--amber);border-color:var(--amber);font-weight:600}
+  #stepText{font-size:14.5px;line-height:1.25;text-wrap:wrap;min-width:0}
+  #need,.lbtns,#examLog.all{grid-column:1/-1}
+  #need{padding:3px 8px;font-size:12px}
+  .lbtns{margin:2px 0 0}.lbtns button{padding:7px 12px}
+  #examHud{border:0;padding:0;flex-wrap:nowrap;white-space:nowrap}
+  #examHud b{font-size:18px}
   #examLog{display:none}
-  #examLog.all{display:flex;max-height:70px}
-  #lesson{top:6px;left:6px;width:226px;padding:7px 10px;gap:3px}
-  #stepText{font-size:14px}#stepWhy,#stepKeys,#dots{display:none}
-  #topbar{top:6px;right:6px;bottom:auto;max-width:none}
-  .opts button{font-size:11px;padding:3px 6px}
-  #coach{bottom:92px;font-size:13px;padding:6px 10px}
-  kbd{display:none}
-  #gate{max-height:100%}
-  .phint,.pv,.pmeta,#optCam,#optPath{display:none}
-  #pedals{gap:5px}
+  #examLog.all{display:flex;max-height:84px}
+  /* Cảnh và các nút bắt đầu ngay dưới dải bài (--dai là chiều cao dải), nên không bị che */
+  #world,#canh3d{top:var(--dai,56px);height:calc(100% - var(--dai,56px))}
+  /* Nhìn từ trên và từ ngoài xe: cảnh dừng trên bảng đồng hồ để không che xe */
+  #app:not([data-v=cab]) #world,#app:not([data-v=cab]) #canh3d{height:calc(100% - var(--dai,56px) - 80px)}
+  #topbar,#topbar.cabin{top:calc(var(--dai,56px) + 6px);bottom:auto;right:6px;max-width:none;align-items:flex-end}
+  .chiNgang:not([hidden]){display:block}
+  .opts{flex-direction:column;align-items:flex-end;gap:6px}
+  .opts button,#examBtns button,#btnLook{min-height:32px;padding:3px 10px;font-size:12px}
+  #examBtns{left:6px;right:auto;top:calc(var(--dai,56px) + 6px);bottom:auto;flex-direction:column;align-items:flex-start;gap:6px}
+  #btnLook{left:auto;right:6px;top:calc(var(--dai,56px) + 44px);bottom:auto}
+  #coach{bottom:88px;font-size:13px;padding:6px 10px}
+  #pedals{gap:6px}
   .plate{left:4px;right:4px}
-  .bite span{display:none}
-  .pname{font-size:11px}
+  .pname{font-size:12px}
+  /* Bảng chọn bài phủ cả màn hình, hai ba cột */
+  #menu{position:fixed;padding:8px max(8px,env(safe-area-inset-right,0px)) 8px max(8px,env(safe-area-inset-left,0px))}
+  #menuCard{width:100%;padding:10px 12px}
+  #menuCard>div:first-child{position:sticky;top:-10px;background:var(--dash);padding:4px 0;z-index:1}
+  #menuCard>div:first-child{justify-content:flex-start!important;gap:6px!important}#menuCard h2{flex:1;white-space:nowrap}
+  #menuCard>div:first-child button{min-height:36px;padding:2px 12px}
+  #menuList{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+  #menuList .mhead,#menuList .mnote{grid-column:1/-1}
 }
-/* Điện thoại ngang rất hẹp và điện thoại dọc rất nhỏ */
-@media (max-height:520px) and (min-width:560px) and (max-width:700px){
-  #optSnd{display:none}
-  #lesson{width:190px}
-  #btnLook{left:auto;right:6px;top:112px}
-  #btnMin{display:none}
+/* Chỉ màn cảm ứng nằm ngang mới có nút giữ bàn đạp và nút toàn màn hình */
+@media (pointer:coarse) and (max-height:520px) and (min-width:560px){
+  .giu{display:block;width:100%;min-height:36px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:0;font-size:11px;font-weight:600;line-height:1.1;touch-action:manipulation}
+  .giu[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#0b1015}
+  .giu.trong{visibility:hidden}
 }
+@media (pointer:coarse) and (max-width:720px) and (orientation:portrait){#optNgang{display:block;border-color:var(--amber)!important;color:var(--amber);font-weight:600}}
+/* Mời xoay ngang khi đang cầm dọc */
+#xoay{position:fixed;inset:0;z-index:22;background:#0b0f14e6;display:flex;align-items:center;justify-content:center;padding:18px}
+#xoay>div{width:340px;max-width:100%;background:var(--dash);border:1px solid var(--line);border-radius:12px;padding:20px 18px 18px;display:flex;flex-direction:column;gap:12px;text-align:center}
+#xoay svg{width:132px;height:84px;margin:0 auto;color:var(--amber)}
+#xoay h2{font:700 21px/1.25 var(--display);margin:0;text-wrap:balance}#xoay p{margin:0;font-size:14.5px;color:#c3ced7}
+#xoay button{min-height:46px;font-size:15px}
+@media (orientation:landscape),(min-width:721px){#xoay{display:none}}
 @media (max-width:340px){
   #stepWhy{display:none}
   #app{grid-template-columns:minmax(0,1fr) 88px 124px}
@@ -313,7 +342,7 @@ html,body{touch-action:manipulation}
 .wbtns .ghost:hover{border-color:var(--amber)}
 .only-tc{display:none}
 @media (pointer:coarse){.only-kb{display:none}.only-tc{display:inline}}
-@media (max-height:520px){#welcomeCard{padding:12px 14px;gap:8px}#welcomeCard h2{font-size:17px}.wsteps{gap:6px}.wsteps li{font-size:13px}.wsteps small{display:none}}
+@media (max-height:520px){#welcomeCard{padding:12px 14px;gap:8px}#welcomeCard h2{font-size:17px}.wsteps{gap:6px}.wsteps li{font-size:13px}.wsteps small{font-size:12px;margin:0}#welcomeCard{width:640px}}
 /* Dải menu học: nằm ngoài khung lái. Mở bảng con thì khung lái lùi xuống, không che đường */
 body{display:flex;flex-direction:column}#app{flex:1 1 0;min-height:0;width:100%}
 #dau{flex:none;height:42px;display:flex;align-items:center;gap:6px 14px;padding:0 14px;background:var(--dash);border-bottom:1px solid var(--line);white-space:nowrap}
@@ -368,6 +397,7 @@ body{display:flex;flex-direction:column}#app{flex:1 1 0;min-height:0;width:100%}
     <canvas id="world"></canvas>
     <div id="lesson">
       <div class="lhead">
+        <button class="iconbtn" id="optMenu" aria-haspopup="dialog">Menu</button>
         <button id="lessonName" aria-haspopup="dialog" title="Chọn bài"></button>
         <button class="iconbtn" id="btnRestart">Làm lại</button>
         <button class="iconbtn" id="btnMin" aria-pressed="false">Thu gọn</button>
@@ -389,6 +419,7 @@ body{display:flex;flex-direction:column}#app{flex:1 1 0;min-height:0;width:100%}
         <button id="optCam" aria-pressed="true">Xe luôn hướng lên</button>
         <button id="optPath" aria-pressed="true">Đường dự đoán</button>
         <button id="optSnd" aria-pressed="true">Âm thanh</button>
+        <button id="optNgang">Lái ngang</button>
       </div>
       <canvas id="mini" width="380" height="236" aria-hidden="true"></canvas>
       <div id="slopeChip" hidden></div>
@@ -404,6 +435,10 @@ body{display:flex;flex-direction:column}#app{flex:1 1 0;min-height:0;width:100%}
       <div id="menuCard" role="dialog" aria-label="Danh sách bài">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
           <h2 style="margin:0">Chọn bài tập</h2>
+          <button class="iconbtn chiNgang" id="menuDung">Cách dùng</button>
+          <button class="iconbtn chiNgang" id="menuTieng">Âm thanh</button>
+          <button class="iconbtn chiNgang" id="menuGopY">Góp ý</button>
+          <button class="iconbtn chiNgang" id="optFull" hidden>Toàn màn hình</button>
           <button class="iconbtn" id="menuClose">Đóng</button>
         </div>
         <div id="menuList" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -475,19 +510,32 @@ body{display:flex;flex-direction:column}#app{flex:1 1 0;min-height:0;width:100%}
         <div class="pname">CÔN <span class="pv">0%</span></div>
         <div class="track" role="slider" aria-label="Bàn đạp côn" aria-valuemin="0" aria-valuemax="100"><div class="fill"></div><div class="bite" style="top:42%;height:28%"><span>bám</span></div><div class="plate"></div></div>
         <div class="pmeta"><kbd>Space</kbd> <kbd>X</kbd></div>
+        <button class="giu" data-giu="clutch" aria-pressed="true" title="Nhấc tay mà côn vẫn đứng yên">Giữ côn</button>
       </div>
       <div class="pedal" data-p="brake" data-hl="brake" style="--c:var(--brake)">
         <div class="pname">PHANH <span class="pv">0%</span></div>
         <div class="track" role="slider" aria-label="Bàn đạp phanh" aria-valuemin="0" aria-valuemax="100"><div class="fill"></div><div class="plate"></div></div>
         <div class="pmeta"><kbd>K</kbd></div>
+        <span class="giu trong" aria-hidden="true"></span>
       </div>
       <div class="pedal" data-p="gas" data-hl="gas" style="--c:var(--gas)">
         <div class="pname">GA <span class="pv">0%</span></div>
         <div class="track" role="slider" aria-label="Bàn đạp ga" aria-valuemin="0" aria-valuemax="100"><div class="fill"></div><div class="plate"></div></div>
         <div class="pmeta"><kbd>I</kbd> <kbd title="Giữ đều ga">S</kbd></div>
+        <button class="giu" data-giu="gas" aria-pressed="false" title="Nhấc tay mà ga vẫn đứng yên">Giữ ga</button>
       </div>
     </div>
   </section>
+</div>
+
+<div id="xoay" hidden>
+  <div role="dialog" aria-modal="true" aria-labelledby="xoayTen">
+    <svg viewBox="0 0 132 84" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><rect x="8" y="10" width="34" height="62" rx="6" opacity=".45"/><rect x="62" y="36" width="62" height="36" rx="6"/><path d="M52 14c14-4 28 0 36 12M90 12l-1 15-14-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h2 id="xoayTen">Xoay ngang để lái dễ hơn</h2>
+    <p id="xoayLoi">Bàn đạp dài gấp đôi, vô lăng và cần số vừa tầm ngón cái trái, côn phanh ga vừa tầm ngón cái phải.</p>
+    <button class="primary" id="xoayNgang">Lái ngang</button>
+    <button class="ghost" id="xoayDoc">Vẫn lái dọc</button>
+  </div>
 </div>
 
 <div id="welcome" hidden>
@@ -497,7 +545,7 @@ body{display:flex;flex-direction:column}#app{flex:1 1 0;min-height:0;width:100%}
     <ol class="wsteps">
       <li><span class="n">1</span><span>Làm theo <b class="a">khung hướng dẫn</b> ở góc trên bên trái. Bộ phận cần thao tác sẽ <b class="a">sáng viền vàng</b>.</span></li>
       <li><span class="n">2</span><span>Ba bàn đạp: <b class="c">CÔN</b>, <b class="b">PHANH</b>, <b class="g">GA</b>.
-        <small><span class="only-tc">Kéo bàn đạp xuống để đạp.</span><span class="only-kb">Bàn phím: <kbd>Space</kbd> côn, <kbd>K</kbd> phanh, <kbd>I</kbd> ga. Giữ <kbd>X</kbd> để côn đứng ở điểm bám, giữ <kbd>S</kbd> để ga đứng yên. Hoặc kéo bàn đạp bằng chuột.</span></small></span></li>
+        <small><span class="only-tc">Kéo bàn đạp xuống để đạp. Cầm ngang máy thì côn đứng yên chỗ bạn thả tay, bật Giữ ga nếu muốn ga cũng vậy.</span><span class="only-kb">Bàn phím: <kbd>Space</kbd> côn, <kbd>K</kbd> phanh, <kbd>I</kbd> ga. Giữ <kbd>X</kbd> để côn đứng ở điểm bám, giữ <kbd>S</kbd> để ga đứng yên. Hoặc kéo bàn đạp bằng chuột.</span></small></span></li>
       <li><span class="n">3</span><span>Đạp hết côn, bấm <b>Nổ máy</b> rồi chọn số trên <b>cần số</b>.
         <small><span class="only-tc">Xoay vô lăng hoặc giữ nút Trái/Phải để đánh lái.</span><span class="only-kb">Phím <kbd>F</kbd> nổ máy, <kbd>1</kbd>–<kbd>5</kbd> vào số, <kbd>J</kbd> <kbd>L</kbd> đánh lái.</span></small></span></li>
       <li><span class="n">4</span><span>Bấm vào <b>tên bài</b> trong khung hướng dẫn để chọn bài khác: tập cơ bản, 11 bài sa hình hoặc thi thử.</span></li>
@@ -893,19 +941,26 @@ addEventListener('blur',()=>{look.back=false;look.side=0;Object.assign(inp,{gasK
 /* Nút điều khiển ăn ngay khi chạm. Trình duyệt không tạo sự kiện click khi đang có ngón khác giữ
    trên màn hình, mà người lái luôn phải giữ côn trong lúc vào số hoặc nhả phanh tay. */
 /* Xe tạm dừng khi đang mở danh sách bài hoặc popup "Cách dùng"; lúc đó nút và phím điều khiển cũng không ăn */
-function paused(){return!$('menu').hidden||!$('welcome').hidden||!!bangMo||!!window.gopYMo}
+function paused(){return!$('menu').hidden||!$('welcome').hidden||$('xoay').offsetHeight>0||!!bangMo||!!window.gopYMo}
 function press(el,fn){
   el.addEventListener('pointerdown',e=>{if(e.button||paused())return;snd.init();fn()});
   el.addEventListener('click',e=>{if(e.detail===0&&!paused()){snd.init();fn()}if(el.blur)el.blur()});
 }
 const PED={};
+/* Điện thoại nằm ngang chỉ có hai ngón cái: côn (và ga, nếu bật) đứng yên ở chỗ vừa thả tay, để ngón đó còn vào số hoặc đạp phanh */
+const GIU={clutch:true,gas:false},NGANG=matchMedia('(pointer:coarse) and (max-height:520px) and (min-width:560px)');
+document.querySelectorAll('[data-giu]').forEach(b=>press(b,()=>{const k=b.dataset.giu;GIU[k]=!GIU[k];b.setAttribute('aria-pressed',GIU[k]);if(!GIU[k])inp[k+'Ptr']=null;track('pedal_hold',{pedal:k,on:GIU[k]})}));
+/* Nằm ngang thì cắt bớt lề hình cần số cho nút to hơn */
+const khungSo=()=>$('gate').setAttribute('viewBox',NGANG.matches?'6 6 108 138':'0 0 120 150');khungSo();
+NGANG.addEventListener('change',()=>{inp.clutchPtr=inp.gasPtr=null;khungSo()});
 document.querySelectorAll('.pedal').forEach(p=>{
   const name=p.dataset.p,track=p.querySelector('.track'),key=name+'Ptr';
   PED[name]={plate:p.querySelector('.plate'),fill:p.querySelector('.fill'),pv:p.querySelector('.pv'),track};
   const val=e=>{const r=track.getBoundingClientRect();return clamp((e.clientY-r.top-15)/(r.height-30),0,1)};
-  track.addEventListener('pointerdown',e=>{snd.init();track.setPointerCapture(e.pointerId);inp[key]=val(e);e.preventDefault()});
-  track.addEventListener('pointermove',e=>{if(inp[key]!=null)inp[key]=val(e)});
-  const up=()=>{inp[key]=null};track.addEventListener('pointerup',up);track.addEventListener('pointercancel',up);
+  let tay=false;
+  track.addEventListener('pointerdown',e=>{snd.init();track.setPointerCapture(e.pointerId);tay=true;inp[key]=val(e);e.preventDefault()});
+  track.addEventListener('pointermove',e=>{if(tay&&inp[key]!=null)inp[key]=val(e)});
+  const up=()=>{tay=false;if(!(GIU[name]&&NGANG.matches&&inp[key]>.04))inp[key]=null};track.addEventListener('pointerup',up);track.addEventListener('pointercancel',up);
 });
 { /* Cần số */
   const POS={'1':[25,25],'3':[60,25],'5':[95,25],'N':[60,75],'2':[25,125],'4':[60,125],'R':[95,125]};
@@ -950,7 +1005,7 @@ function openMenu(){
   const note=document.createElement('p');note.className='mnote';note.textContent=EXAM_NOTE;list.appendChild(note);
   $('menu').hidden=false;
 }
-$('lessonName').onclick=openMenu;
+$('lessonName').onclick=$('optMenu').onclick=openMenu;
 $('menuClose').onclick=()=>{$('menu').hidden=true};
 $('menu').addEventListener('click',e=>{if(e.target===$('menu'))$('menu').hidden=true});
 /* Ba góc nhìn lần lượt: từ trên (2D), khoang lái, từ ngoài xe (3D). Máy không có WebGL thì bỏ qua góc từ ngoài xe. */
@@ -966,13 +1021,13 @@ $('optView').onclick=e=>{toggleView();e.currentTarget.blur()};
   const end=()=>{px=null;look.drag=0};w.addEventListener('pointerup',end);w.addEventListener('pointercancel',end);
 }
 function syncOpts(){
-  const cab=opt.view==='cab',top=opt.view==='top';
+  const cab=opt.view==='cab',top=opt.view==='top';$('app').dataset.v=opt.view;
   $('optView').firstChild.textContent={top:'Vào khoang lái ',cab:'Nhìn từ ngoài xe ',chase:'Về nhìn từ trên '}[opt.view]||'Vào khoang lái ';
   $('optCam').hidden=!top;$('btnLook').hidden=!cab;$('optFov').hidden=!cab;
   {const f=FOVS.reduce((a,b)=>Math.abs(b[0]-opt.fovK)<Math.abs(a[0]-opt.fovK)?b:a);$('optFov').textContent='Tầm nhìn '+f[1]}
   $('mini').classList.toggle('pip',!top);$('topbar').classList.toggle('cabin',cab);$('lesson').classList.toggle('cabin',cab);$('world').classList.toggle('cab',!top);
   $('optCam').textContent=opt.heading?'Xe luôn hướng lên':'Bản đồ cố định';
-  $('optPath').setAttribute('aria-pressed',opt.path);$('optSnd').setAttribute('aria-pressed',opt.sound);
+  $('optPath').setAttribute('aria-pressed',opt.path);$('optSnd').setAttribute('aria-pressed',opt.sound);$('menuTieng').textContent=opt.sound?'Tắt tiếng':'Bật tiếng';
 }
 $('optFov').onclick=e=>{const i=FOVS.findIndex(f=>Math.abs(f[0]-opt.fovK)<.03);opt.fovK=FOVS[(i+1)%FOVS.length][0];syncOpts();saveLocal();e.currentTarget.blur()};
 /* Lăn chuột trong khoang lái để thu hẹp hoặc mở rộng tầm nhìn */
@@ -1174,12 +1229,13 @@ function drawCar(c,t){
 let fdt=0;const ease=r=>1-Math.pow(1-r,fdt*60);
 function updateCam(w,h){
   const speed=Math.abs(s.v);
-  const base=Math.min(w,h)<520?10.5:14;
+  const base=ngangDt()?8.6:Math.min(w,h)<520?10.5:14;
   const zt=base*clamp(1.15-speed/22,.58,1.15);cam.z+=(zt-cam.z)*ease(.03);
   const la=clamp(s.v*.5,-6,9),tx=s.x+Math.cos(s.h)*(1.3+la),ty=s.y+Math.sin(s.h)*(1.3+la);
   const e=ease(.12);cam.x+=(tx-cam.x)*e;cam.y+=(ty-cam.y)*e;
   let da=s.h-cam.a;da=Math.atan2(Math.sin(da),Math.cos(da));cam.a+=da*ease(.08);
 }
+const ngangDt=()=>innerHeight<=520&&innerWidth>=560;
 function drawWorld(t){
   hide3D();
   const cv=$('world'),{w,h,d}=fit(cv),c=wctx;
@@ -1602,11 +1658,12 @@ function drawCabin(t){
   const mirs=[];
   if(Math.abs(look.yaw)<.9||look.side){
     const lessonEl=$('lesson');
-    const topY=w<720?lessonEl.offsetTop+lessonEl.offsetHeight+8:12;
-    const rw=Math.min(w*.26,330),rh=Math.max(38,rw*.25);
-    if(Math.abs(look.yaw)<.9)mirs.push({name:'rear',x:w<720?w-rw-10:(w-rw)/2,y:topY,w:rw,h:rh,px:ex,py:ey,yaw:s.h+Math.PI,side:0,turn:0,eye:[eyeX,eyeY,eyeZ]});
-    const sw=Math.min(w*.16,172),sh=sw*.62;
-    const lb=w>=720?lessonEl.offsetTop+lessonEl.offsetHeight+8:0;
+    /* Điện thoại ngang: cảnh nằm dưới dải bài nên gương đặt từ mép trên; gương phóng to để còn canh vạch */
+    const ng=ngangDt(),topY=ng?6:w<720?lessonEl.offsetTop+lessonEl.offsetHeight+8:12;
+    const rw=ng?Math.min(w-250,220):Math.min(w*.26,330),rh=ng?Math.max(36,rw*.27):Math.max(38,rw*.25);
+    if(Math.abs(look.yaw)<.9)mirs.push({name:'rear',x:w<720&&!ng?w-rw-10:(w-rw)/2,y:topY,w:rw,h:rh,px:ex,py:ey,yaw:s.h+Math.PI,side:0,turn:0,eye:[eyeX,eyeY,eyeZ]});
+    const sw=ng?Math.min(w*.27,150):Math.min(w*.16,172),sh=sw*.62;
+    const lb=ng?84:w>=720?lessonEl.offsetTop+lessonEl.offsetHeight+8:0;
     const mx=(sg)=>[s.x+co*2-si*sg*1,s.y+si*2+co*sg*1];
     /* Gương phải luôn nằm phía trên ô nhìn từ trên ở góc dưới */
     const mini=$('mini'),low=mini.offsetParent?$('topbar').offsetTop+mini.offsetTop:h;
@@ -1621,8 +1678,8 @@ function drawCabin(t){
   /* Có WebGL thì cảnh, nội thất và gương do card đồ hoạ vẽ; canvas 2D phía trên chỉ còn vẽ đồng hồ, vô lăng và viền gương */
   const gl=use3D();G3D.ki=ki;
   /* Bản 3D trên màn hình rộng: gương giữa và gương trái nằm đúng chỗ trên xe nếu lọt trọn trong khung hình */
-  if(gl&&G3D.mir){
-    for(const m of mirs){const M=G3D.mir[m.name],R=w>=720&&mirrorRect3D(ki,M,w,h);if(R)Object.assign(m,R,{phys:true});M.glass.material=R?M.live:M.dark}
+  if(gl&&G3D.mir){const ng3=ngangDt();
+    for(const m of mirs){const M=G3D.mir[m.name],R=w>=720&&!ng3&&mirrorRect3D(ki,M,w,h);if(R)Object.assign(m,R,{phys:true});M.glass.material=R?M.live:M.dark}
     /* Gương giữa không đặt được đúng chỗ (màn hình hẹp) thì ẩn vỏ 3D, chỉ dùng ô gương nổi phía trên */
     const rp=mirs.some(m=>m.name==='rear'&&m.phys)||Math.abs(look.yaw)>=.9;for(const o of G3D.mir.rear.parts)o.visible=rp;
   }
@@ -1655,7 +1712,7 @@ function use3D(){
 }
 function init3D(){
   const T=G3D.T,cv=document.createElement('canvas');
-  cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:none';
+  cv.id='canh3d';cv.style.display='none';
   $('world').before(cv);
   const r=new T.WebGLRenderer({canvas:cv,antialias:(window.devicePixelRatio||1)<2,powerPreference:'high-performance'});
   r.autoClear=false;r.outputColorSpace=T.SRGBColorSpace;r.setClearColor(0x47603a);
@@ -2983,7 +3040,8 @@ function closeWelcome(){
 $('welcomeStart').addEventListener('click',closeWelcome);
 $('welcomeMore').addEventListener('click',()=>{try{localStorage.setItem('sts-welcome','1')}catch(e){}});
 $('welcome').addEventListener('click',e=>{if(e.target===$('welcome'))closeWelcome()});
-$('optHelp').addEventListener('click',openWelcome);
+$('optHelp').addEventListener('click',openWelcome);$('menuDung').onclick=()=>{$('menu').hidden=true;openWelcome()};
+$('menuTieng').onclick=()=>$('optSnd').click();$('menuGopY').onclick=()=>{const g=document.querySelector('#mucHoc .g-mo');$('menu').hidden=true;if(g)g.click()};
 /* ---------- Dải menu phía trên khung lái ----------
    Nằm ngoài khung lái; mở bảng con thì khung lái lùi xuống nhường chỗ nên không che đường. Xe tạm dừng khi bảng đang mở. */
 const HOC={
@@ -3023,6 +3081,20 @@ document.querySelectorAll('#mucHoc [data-mo]').forEach(b=>{b.onclick=()=>moBang(
 $('bangDong').onclick=()=>dongBang(true);
 document.addEventListener('pointerdown',e=>{if(bangMo&&!e.target.closest('#bangHoc,#mucHoc'))dongBang()});
 
+/* Điện thoại cầm dọc: mời lái ngang. Android xoay giúp được khi vào toàn màn hình; iPhone không cho web tự xoay nên phải nhờ người dùng */
+const DOC=matchMedia('(pointer:coarse) and (max-width:720px) and (orientation:portrait)'),toanMan=()=>document.fullscreenEnabled&&document.documentElement.requestFullscreen;
+async function laiNgang(){
+  track('landscape',{action:'ask'});
+  try{if(!toanMan())throw 0;if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape');$('xoay').hidden=true}
+  catch(e){$('xoayTen').textContent='Bạn xoay ngang điện thoại nhé';$('xoayLoi').textContent=/iPhone|iPad/.test(navigator.userAgent)?'Nếu màn hình không xoay theo, vuốt mở Trung tâm điều khiển và tắt khóa xoay màn hình.':'Nếu màn hình không xoay theo, bật Tự động xoay trong bảng cài đặt nhanh của máy.';$('xoayNgang').hidden=true;$('xoay').hidden=false}
+}
+$('xoayNgang').onclick=$('optNgang').onclick=laiNgang;
+$('xoayDoc').onclick=()=>{$('xoay').hidden=true;try{localStorage.setItem('sts-doc','1')}catch(e){}track('landscape',{action:'stay'})};
+DOC.addEventListener('change',e=>{if(!e.matches)$('xoay').hidden=true});
+$('optFull').onclick=async()=>{$('menu').hidden=true;try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch(e){}};
+new ResizeObserver(()=>document.documentElement.style.setProperty('--dai',$('lesson').offsetHeight+'px')).observe($('lesson'));
+{const f=()=>{$('optFull').hidden=!toanMan()||!!document.fullscreenElement};f();document.addEventListener('fullscreenchange',f);
+ let d=null;try{d=localStorage.getItem('sts-doc')}catch(e){}if(DOC.matches&&!d)$('xoay').hidden=false}
 {let seen=null;try{seen=localStorage.getItem('sts-welcome')}catch(e){}if(!seen&&!doneSet.size)openWelcome()}
 /* Nút về bản mới giữ nguyên bài đang mở qua link */
 if(/[?&]bai=/.test(location.search))$('moV2').href='/'+location.search;
