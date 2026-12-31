@@ -35,9 +35,9 @@ giaoDien(o)})();
 <header class="hd wrap"><a href="/">← Sân Tập Số Sàn</a></header>
 <main>
 <h1>Chính sách bảo mật</h1>
-<p class="meta">Cập nhật lần cuối: 23/12/2026</p>
+<p class="meta">Cập nhật lần cuối: 31/12/2026</p>
 
-<p class="box">Tóm tắt: trang không có tài khoản, không có quảng cáo và <b>không bán</b> dữ liệu của bạn. Trang dùng Google Tag Manager để đo số liệu truy cập (số lượt xem, thiết bị, khu vực…) nhằm cải thiện trang. Tiến độ học chỉ được lưu trên trình duyệt của bạn.</p>
+<p class="box">Tóm tắt: trang dùng được mà không cần tài khoản, không có quảng cáo và <b>không bán</b> dữ liệu của bạn. Trang dùng Google Tag Manager để đo số liệu truy cập (số lượt xem, thiết bị, khu vực…) nhằm cải thiện trang. Tiến độ học chỉ được lưu trên trình duyệt của bạn, trừ khi bạn chọn đăng nhập để giữ nó trên máy chủ. Nếu bạn bấm <b>Góp ý</b>, nội dung bạn viết được gửi tới hộp thư của tác giả.</p>
 
 <h2>1. Dữ liệu lưu trên thiết bị của bạn</h2>
 <p>Để nhớ tiến độ, trang lưu các mục sau trong bộ nhớ cục bộ (<code>localStorage</code>) của trình duyệt:</p>
@@ -48,36 +48,58 @@ giaoDien(o)})();
 <li><code>lt600</code>: kết quả từng câu lý thuyết, bài học và vị trí đang ôn, bài đang thi, bài thi gần nhất, cỡ chữ và màu nền bạn chọn.</li>
 <li><code>mp120</code>: kết quả từng tình huống mô phỏng, bài đang học, bài kiểm tra thử đang làm và bài gần nhất.</li>
 </ul>
-<p>Dữ liệu này chỉ nằm trên máy của bạn và không bao giờ được gửi lên máy chủ. Bạn có thể xóa nó bất cứ lúc nào bằng cách xóa dữ liệu trang web trong cài đặt trình duyệt.</p>
+<p>Nếu bạn không đăng nhập, dữ liệu này chỉ nằm trên máy của bạn. Nếu bạn đăng nhập, phần kết quả học được chép lên máy chủ như nêu ở mục 4. Bạn có thể xóa nó bất cứ lúc nào bằng cách xóa dữ liệu trang web trong cài đặt trình duyệt.</p>
 
 <h2>2. Số liệu truy cập và cookie</h2>
 <p>Trang dùng <b>Google Tag Manager</b> (mã <code>GTM-5GVTSRJW</code>) để tải công cụ thống kê của Google như Google Analytics. Các công cụ này có thể đặt cookie (ví dụ <code>_ga</code>, <code>_ga_*</code>) và ghi nhận thông tin như trang đã xem, thời gian truy cập, loại thiết bị, trình duyệt, khu vực gần đúng và địa chỉ IP.</p>
 <p>Số liệu này chỉ dùng để hiểu cách trang được sử dụng và cải thiện nội dung. Nó không dùng để nhận dạng cá nhân, không dùng cho quảng cáo và không được bán cho bên nào.</p>
 <p>Bạn có thể từ chối bằng cách chặn cookie trong cài đặt trình duyệt, dùng tiện ích chặn theo dõi hoặc cài <a href="https://tools.google.com/dlpage/gaoptout?hl=vi">tiện ích chọn không tham gia Google Analytics</a>. Trang vẫn hoạt động bình thường khi bạn làm vậy.</p>
 
-<h2>3. Dịch vụ bên thứ ba</h2>
+<h2 id="gop-y">3. Khi bạn gửi góp ý</h2>
+<p>Trang chỉ nhận dữ liệu này khi bạn tự bấm nút <b>Gửi góp ý</b>:</p>
+<ul>
+<li>loại góp ý và nội dung bạn viết;</li>
+<li>email của bạn, nếu bạn điền. Ô này không bắt buộc và chỉ dùng để trả lời bạn;</li>
+<li>thông tin giúp tìm lỗi: trang và bài đang mở, cỡ màn hình, loại trình duyệt.</li>
+</ul>
+<p>Thư được chuyển qua dịch vụ <b>Web3Forms</b> tới hộp thư của tác giả. Theo công bố của Web3Forms, họ có lưu thư, có thể lưu cả địa chỉ IP và thời điểm gửi, mặc định tối đa ba năm; dữ liệu được xử lý ở nước ngoài. Xin đừng ghi số giấy tờ, mật khẩu hay thông tin riêng tư vào góp ý. Muốn xóa góp ý đã gửi, bạn gửi thêm một góp ý từ đúng email đó và ghi rõ yêu cầu xóa.</p>
+
+<h2 id="tai-khoan">4. Khi bạn đăng nhập</h2>
+<p>Đăng nhập là tùy chọn, dùng tài khoản Google của bạn. Khi bạn bấm đăng nhập, trang lưu trên máy chủ:</p>
+<ul>
+<li>tên gọi, email và mã số tài khoản mà Google gửi cho trang. Trang <b>không</b> nhận và không thấy mật khẩu của bạn;</li>
+<li>lần đầu đăng nhập, lần vào gần nhất và số lần vào;</li>
+<li>kết quả học: bài lái đã xong, kết quả từng câu lý thuyết và từng tình huống mô phỏng.</li>
+</ul>
+<p>Dữ liệu này dùng để giữ bài đã học khi bạn đổi máy và để tác giả biết có bao nhiêu người đang học. Tác giả xem được danh sách này, ngoài ra không chia sẻ cho ai và không gửi thư quảng cáo. Dữ liệu nằm trong cơ sở dữ liệu Cloudflare D1, có thể được xử lý ở nước ngoài.</p>
+<p>Trình duyệt giữ một cookie đăng nhập tên <code>__Host-phien</code> trong tối đa 90 ngày, cùng các mục <code>tk</code>, <code>tk-goc</code>, <code>tk-xoa</code> để gộp tiến độ. Bạn xóa toàn bộ dữ liệu trên máy chủ bất cứ lúc nào: bấm vào tên bạn trên thanh menu rồi chọn <b>Xóa tài khoản</b>.</p>
+
+<h2>5. Dịch vụ bên thứ ba</h2>
 <p>Như mọi trang web, khi bạn truy cập, trình duyệt sẽ kết nối tới các dịch vụ sau. Chúng có thể ghi nhận thông tin kỹ thuật như địa chỉ IP, loại trình duyệt và thời điểm truy cập:</p>
 <ul>
 <li><b>Cloudflare Pages</b> (lưu trữ và phân phối trang): <a href="https://www.cloudflare.com/privacypolicy/">Chính sách quyền riêng tư của Cloudflare</a>.</li>
 <li><b>Google Tag Manager và Google Analytics</b> (thống kê truy cập): <a href="https://policies.google.com/technologies/partner-sites?hl=vi">Cách Google sử dụng dữ liệu từ các trang web</a>.</li>
+<li><b>Đăng nhập bằng Google</b> (chỉ khi bạn mở hộp đăng nhập): <a href="https://policies.google.com/privacy?hl=vi">Chính sách quyền riêng tư của Google</a>.</li>
 <li><b>Google Fonts</b> (tải phông chữ): <a href="https://policies.google.com/privacy?hl=vi">Chính sách quyền riêng tư của Google</a>.</li>
+<li><b>Web3Forms</b> (chuyển góp ý thành thư, chỉ khi bạn bấm gửi): <a href="https://web3forms.com/privacy">Chính sách quyền riêng tư của Web3Forms</a>.</li>
 </ul>
 <p>Tác giả không truy cập hay kiểm soát dữ liệu do các dịch vụ này thu thập.</p>
 
-<h2>4. Trẻ em</h2>
+<h2>6. Trẻ em</h2>
 <p>Trang không yêu cầu và không cố ý thu thập thông tin nhận dạng của trẻ em. Số liệu truy cập được xử lý như với mọi người dùng khác.</p>
 
-<h2>5. Quyền của bạn</h2>
-<p>Theo Nghị định 13/2023/NĐ-CP, bạn có quyền được biết, rút lại sự đồng ý, yêu cầu xóa và phản đối việc xử lý dữ liệu cá nhân. Bạn có thể dừng việc thu thập số liệu bất cứ lúc nào bằng các cách nêu ở mục 2 và xóa cookie trong trình duyệt. Tác giả không lưu số liệu gắn với danh tính của bạn. Dữ liệu tiến độ trên máy bạn hoàn toàn do bạn kiểm soát. Mọi yêu cầu khác xin gửi qua mục Liên hệ.</p>
+<h2>7. Quyền của bạn</h2>
+<p>Theo Nghị định 13/2023/NĐ-CP, bạn có quyền được biết, rút lại sự đồng ý, yêu cầu xóa và phản đối việc xử lý dữ liệu cá nhân. Bạn có thể dừng việc thu thập số liệu bất cứ lúc nào bằng các cách nêu ở mục 2 và xóa cookie trong trình duyệt. Tác giả không lưu số liệu truy cập gắn với danh tính của bạn. Dữ liệu tiến độ trên máy bạn hoàn toàn do bạn kiểm soát. Mọi yêu cầu khác xin gửi qua mục Liên hệ.</p>
 
-<h2>6. Thay đổi chính sách</h2>
+<h2>8. Thay đổi chính sách</h2>
 <p>Nếu trang thay đổi cách thu thập hoặc sử dụng dữ liệu, chính sách này sẽ được cập nhật và ngày cập nhật ở đầu trang sẽ thay đổi theo.</p>
 
-<h2>7. Liên hệ</h2>
-<p>Mọi câu hỏi xin gửi tại <a href="https://github.com/datdao5898/laixesosan/issues">trang Issues trên GitHub</a>.</p>
+<h2>9. Liên hệ</h2>
+<p>Mọi câu hỏi xin gửi bằng nút <b>Góp ý</b> ở đầu trang, hoặc tại <a href="https://github.com/datdao5898/laixesosan/issues">trang Issues trên GitHub</a>.</p>
 
 <footer>© 2026 Sân Tập Số Sàn · <a href="/">Trang chủ</a> · <a href="/ly-thuyet/">Thi thử lý thuyết</a> · <a href="/120-tinh-huong-mo-phong/">120 tình huống mô phỏng</a> · <a href="/huong-dan">Hướng dẫn</a> · <a href="/sa-hinh/">11 bài sa hình</a> · <a href="/dieu-khoan.html">Điều khoản sử dụng</a> · <a href="/chinh-sach-bao-mat.html">Chính sách bảo mật</a></footer>
 </main>
 <script src="/trang.js" defer></script>
+<script src="/gop-y.js" defer></script>
 </body>
 </html>

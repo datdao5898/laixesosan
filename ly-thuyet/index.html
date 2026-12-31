@@ -473,7 +473,8 @@ const go=h=>{if(location.hash===h)route();else location.hash=h};
 const dangThi=()=>S.de&&S.de.het>Date.now();
 function begin(){load().then(()=>{$('err').hidden=true;if(dangThi())ask('Bỏ bài đang thi?','Bạn có một bài thi chưa nộp. Ra đề mới sẽ xóa bài đó.','Ra đề mới','Giữ bài cũ',newExam);else newExam()}).catch(fail)}
 $('start').onclick=()=>dangThi()?go('#thi'):begin();
-$('reset').onclick=()=>ask('Xóa tiến độ?','Kết quả từng câu, danh sách câu sai và bài thi gần nhất sẽ bị xóa khỏi trình duyệt này.','Xóa tiến độ','Giữ lại',()=>{S={...S,d:{},vt:{},de:null,kq:null,bai:'',xem:false};save();drawHome()});
+$('reset').onclick=()=>ask('Xóa tiến độ?','Kết quả từng câu, danh sách câu sai và bài thi gần nhất sẽ bị xóa khỏi trình duyệt này.','Xóa tiến độ','Giữ lại',()=>{S={...S,d:{},vt:{},de:null,kq:null,bai:'',xem:false};save();window.tkXoa&&tkXoa('lt');drawHome()});
+window.tkNhan={lt:d=>{S.d=d;save();if(!home.hidden)drawHome()}};
 
 let first=true;
 function route(){
@@ -488,5 +489,7 @@ function route(){
 addEventListener('hashchange',route);route();
 }
 </script>
+<script src="/gop-y.js" defer></script>
+<script src="/tai-khoan.js" defer></script>
 </body>
 </html>

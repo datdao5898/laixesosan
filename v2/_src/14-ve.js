@@ -34,7 +34,7 @@ function dungCanhChung(){
 }
 function moSan(){
   if(!V.ready)return;const k=curMap;if(V.W&&V.W.key===k)return;if(V.W)V.sc.remove(V.W.g);
-  const W=V.worlds[k]||(V.worlds[k]=dungSan(k));V.W=W;V.sc.add(W.g);
+  const W=V.worlds[k]||(V.worlds[k]=k==='pho'?dungPho():dungSan(k));V.W=W;V.sc.add(W.g);
   U.tNang.value=W.nang.t;U.oNang.value.copy(W.nang.o);U.tSdf.value=W.mep.t;U.oSdf.value.copy(W.mep.o);
 }
 /* Máy quay của người lái, gắn vào thân xe nên nhún theo giảm xóc */
@@ -111,7 +111,7 @@ function canGuongPhai(){
 function vung(t){
   const W=V.W,z=lesson&&!finished&&lesson.zone,p=.5+.5*Math.sin(t/300),hien=o=>{o.visible=true};W.zone.visible=W.bay.visible=false;
   const dat=(o,x,y,a,b)=>{hien(o);o.position.set(x,hillH(x,y)+.012,y);o.scale.set(a,1,b);const sl=hillH(x+.5,y)-hillH(x-.5,y);o.rotation.z=Math.atan(sl);o.material.opacity=.14+p*.18};
-  if(z)dat(W.zone,z.x,z.y,z.w,z.h);if(lesson&&lesson.bay&&!finished)dat(W.bay,(BAY.x0+BAY.x1)/2,(BAY.y0+BAY.y1)/2,BAY.x1-BAY.x0,BAY.y1-BAY.y0);
+  if(z&&curMap!=='pho')dat(W.zone,z.x,z.y,z.w,z.h);if(lesson&&lesson.bay&&!finished)dat(W.bay,(BAY.x0+BAY.x1)/2,(BAY.y0+BAY.y1)/2,BAY.x1-BAY.x0,BAY.y1-BAY.y0);
   W.path.visible=opt.path&&opt.view!=='cab'&&(s.engine||s.v!==0);
   if(W.path.visible){const{L,R,rev}=pathPoints(),a=W.pathGeo.attributes.position,q=a.array;let n=0;
     for(const P of[L,R])for(let i=1;i<P.length&&n<3*6*598;i++){if(i%4===0)continue;const[x0,y0]=P[i-1],[x1,y1]=P[i],l=Math.hypot(x1-x0,y1-y0)||1,nx=-(y1-y0)/l*.05,ny=(x1-x0)/l*.05,A=[x0+nx,y0+ny],B=[x1+nx,y1+ny],C=[x1-nx,y1-ny],D=[x0-nx,y0-ny];for(const[u,v]of[A,B,C,A,C,D]){q[n++]=u;q[n++]=hillH(u,v)+.02;q[n++]=v}}
@@ -124,12 +124,13 @@ function den(t){
 }
 let guongT=0;
 function veKhung(t,dt){
-  const r=V.r,W=V.W;kichThuoc();capXe(t,dt);datMay(vw,vh,dt||.0001);vung(t);den(t);
+  const r=V.r,W=V.W;kichThuoc();capXe(t,dt);datMay(vw,vh,dt||.0001);vung(t);den(t);if(W.xe)W.xe.ve();
   const c=v3(s.x+Math.cos(s.h)*1.35,.6+X.g.position.y,s.y+Math.sin(s.h)*1.35);V.nang.target.position.copy(c);V.nang.position.copy(c).addScaledVector(SUN,20);V.nang.target.updateMatrixWorld();V.nang.updateMatrixWorld();
   const cab=opt.view==='cab',pip=canGuongPhai();$('guongPhai').hidden=!pip;X.gam.visible=true;
   V.mCay.uniforms.k.value=1;V.mCay.uniforms.ng.value.copy(opt.view==='top'?v3().setFromMatrixColumn(V.cam.matrix,1).lerp(v3(0,1,0),.45):v3(0,1,0));
-  if(cab){guongT++;const o=[];if(thayGuong(V.cam,X.guong.giua))o.push('giua');if(thayGuong(V.cam,X.guong.trai))o.push('trai');if(pip||thayGuong(V.cam,X.guong.phai))o.push('phai');
+  if(cab){if(W.xe)locPho(W,true);guongT++;const o=[];if(thayGuong(V.cam,X.guong.giua))o.push('giua');if(thayGuong(V.cam,X.guong.trai))o.push('trai');if(pip||thayGuong(V.cam,X.guong.phai))o.push('phai');
     (hinhNhe()?chonGuong(o,pip):o).forEach(chupGuong)}
+  if(W.xe)locPho(W,false);
   veBong(c);r.setRenderTarget(null);r.setViewport(0,0,vw,vh);r.setScissorTest(false);r.render(V.sc,V.cam);
   if(pip){/* Ô gương phải: đúng hình người lái thấy khi liếc sang gương phải */
     const q=$('guongPhai').getBoundingClientRect(),v=$('view').getBoundingClientRect(),w=q.width,h=q.height,p=V.phu,C=X.guong.phai.C,dx=C.x-EYE.x,dy=C.y-EYE.y,dz=C.z-EYE.z,yaw=Math.atan2(dz,dx),l=Math.hypot(dx,dz);

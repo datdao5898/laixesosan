@@ -505,7 +505,8 @@ const fail=()=>{const e=$('err');e.textContent='Chưa tải được bộ tình 
 const go=h=>{if(location.hash===h)route();else location.hash=h};
 function begin(){load().then(()=>{$('err').hidden=true;newExam()}).catch(fail)}
 $('start').onclick=()=>S.de?go('#kiem-tra'):begin();
-$('reset').onclick=()=>ask('Xóa tiến độ?','Kết quả từng tình huống, danh sách chỗ sai và bài kiểm tra gần nhất sẽ bị xóa khỏi trình duyệt này.','Xóa tiến độ','Giữ lại',()=>{S={d:{},de:null,kq:null,bai:'',tn:false};save();drawHome()});
+$('reset').onclick=()=>ask('Xóa tiến độ?','Kết quả từng tình huống, danh sách chỗ sai và bài kiểm tra gần nhất sẽ bị xóa khỏi trình duyệt này.','Xóa tiến độ','Giữ lại',()=>{S={d:{},de:null,kq:null,bai:'',tn:false};save();window.tkXoa&&tkXoa('mp');drawHome()});
+window.tkNhan={mp:d=>{S.d=d;save();if(!home.hidden)drawHome()}};
 
 let first=true;
 function route(){
@@ -522,5 +523,7 @@ function route(){
 addEventListener('hashchange',route);route();
 }
 </script>
+<script src="/gop-y.js" defer></script>
+<script src="/tai-khoan.js" defer></script>
 </body>
 </html>

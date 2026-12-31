@@ -16,6 +16,7 @@ function flushClicks(){const dc=clk.c-clk.sc,dk=clk.k-clk.sk;if(!dc&&!dk)return;
   track('session_clicks',{click_count:dc,key_count:dk,click_total:clk.c,key_total:clk.k})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushClicks()});
 addEventListener('pagehide',flushClicks);
+window.tkNhan={done:ds=>{const n=doneSet.size;ds.forEach(x=>doneSet.add(x));if(doneSet.size!==n)saveLocal()}};
 function saveLocal(){try{localStorage.setItem('sts-done',JSON.stringify([...doneSet]));localStorage.setItem('sts2-opt',JSON.stringify(opt))}catch(e){}}
 const cam={x:0,y:0,a:0,z:13};
 
@@ -44,12 +45,13 @@ function applyPose(p){
   inp.clutchPtr=inp.gasPtr=inp.brakePtr=null;
 }
 function loadLesson(l){
+  if(l.duong){snd.init();if(!PHO.san){taiPho(l);return}}LOA.im();
   lesson=l;hlKey="";stepIdx=0;finished=false;stepHold=0;stats={stalls:0,cones:0};
-  useMap(l.exam?'exam':'yard');moSan();exam=null;camH=null;coachT=0;$('coach').style.opacity=0;for(const k in lastSay)delete lastSay[k];
+  useMap(l.duong?'pho':l.exam?'exam':'yard');moSan();exam=null;camH=null;coachT=0;$('coach').style.opacity=0;for(const k in lastSay)delete lastSay[k];
   mem={back:0,h0:l.pose.h,rollback:0};cones=l.exam?[]:initCones();applyPose(l.pose);
   $('menu').hidden=true;$('lessonBtns').hidden=true;$('need').hidden=true;
   $('examBox').hidden=!l.exam;$('dangerFlash').hidden=true;
-  if(l.exam)startExam(l);
+  if(l.exam)startExam(l);if(l.duong)xeCoDat();
   if(loadLesson.n++)track('lesson_start',{lesson_id:l.id,lesson_name:l.name});
   renderLesson();
 }

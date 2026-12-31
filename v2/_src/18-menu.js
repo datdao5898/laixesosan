@@ -6,11 +6,12 @@ const HOC={
   sahinh:()=>[{so:'★',ten:'Thi thử đủ 11 bài',bai:EXAM_FULL,cach:'/huong-dan#cham-diem',chu:'Cách chấm'},
     ...[['start','Xuất phát','xuat-phat'],['ped','Nhường người đi bộ','dung-xe-nhuong-nguoi-di-bo'],['hill','Dừng, khởi hành ngang dốc','dung-khoi-hanh-ngang-doc'],['vet','Vệt bánh xe, vuông góc','vet-banh-xe-duong-vong-vuong-goc'],['light','Ngã tư có đèn','nga-tu-den-tin-hieu'],['curve','Đường vòng quanh co','duong-vong-quanh-co'],['doc','Ghép xe dọc','ghep-xe-doc'],['ngang','Ghép xe ngang','ghep-xe-ngang'],['rail','Chỗ có đường sắt','duong-sat'],['gear','Thay đổi số','thay-doi-so'],['finish','Kết thúc','ket-thuc'],['danger','Tình huống nguy hiểm','tinh-huong-nguy-hiem']]
       .map(([k,ten,slug])=>({so:ST[k].no||'!',ten,bai:EXAM_SINGLES.find(l=>l.id==='exam-'+k),cach:'/sa-hinh/'+slug,chu:'Cách làm'}))],
+  duong:()=>[{so:'★',ten:DUONG.name,bai:DUONG},{so:'★',ten:DUONG_DAI.name,bai:DUONG_DAI},...DUONG_LE.map((l,i)=>({so:i+1,ten:l.name,bai:l}))],
   lythuyet:()=>[['Học theo từng bài','#loTrinh'],['60 câu điểm liệt','#on-liet'],['Biển báo, vạch kẻ đường','#on-5'],['Quy tắc giao thông','#on-1'],['Sa hình và tình huống','#on-6'],['Ôn lại câu làm sai','#on-sai'],['Thi thử 30 câu','']].map(([ten,h])=>({ten,di:'/ly-thuyet/'+h})),
   mophong:()=>[['Học theo nhóm tình huống','#loTrinh'],['Xem cả 120 tình huống','#tat-ca'],['Ôn lại chỗ làm sai','#on-sai']].map(([ten,h])=>({ten,di:'/120-tinh-huong-mo-phong/'+h})),
   huongdan:()=>[{ten:'Phím bấm và cách dùng',lam:()=>openWelcome()},{ten:'Điểm bám côn là gì',di:'/huong-dan#diem-bam'},{ten:'Các bước nổ máy, xuất phát',di:'/huong-dan#xuat-phat'},{ten:'Cách chấm điểm sa hình',di:'/huong-dan#cham-diem'},{ten:'Câu hỏi thường gặp',di:'/huong-dan#hoi-dap'},{ten:'Bản cũ, chạy nhẹ hơn',di:'/'}],
 };
-const LOI_BANG={lai:'Chọn bài để tập ngay trên sân',sahinh:'Bấm tên bài để vào lái, bấm Cách làm để xem các bước và video',lythuyet:'Bộ 600 câu lý thuyết, mở ở thẻ mới',mophong:'120 tình huống mô phỏng, mở ở thẻ mới',huongdan:'Hướng dẫn và giải đáp'};
+const LOI_BANG={lai:'Chọn bài để tập ngay trên sân',sahinh:'Bấm tên bài để vào lái, bấm Cách làm để xem các bước và video',duong:'Chạy trên phố có xe cộ, loa trên xe báo bài và chấm điểm',lythuyet:'Bộ 600 câu lý thuyết, mở ở thẻ mới',mophong:'120 tình huống mô phỏng, mở ở thẻ mới',huongdan:'Hướng dẫn và giải đáp'};
 let bangMo='';
 function dongBang(traVe){
   if(!bangMo)return;const b=document.querySelector(`#mucHoc [data-mo="${bangMo}"]`);bangMo='';$('bangHoc').hidden=true;$('view').style.top='';

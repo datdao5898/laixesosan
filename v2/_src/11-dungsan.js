@@ -168,11 +168,15 @@ function dungSan(key){
   if(B.chu.p.length)them(B.chu.geo(),new T.MeshStandardMaterial({map:chu.tex(),roughness:.5,alphaTest:.5}),false);
   const ds=dsCay(key);W.cayTrong=luoiCay(ds.trong);W.cayNgoai=luoiCay(ds.ngoai);W.cayTrong.renderOrder=4;W.cayNgoai.renderOrder=5;g.add(W.cayTrong,W.cayNgoai);
   veNang(W);
+  dungVung(W);
+  return W;
+}
+
+function dungVung(W){const g=W.g;
   /* Ô sáng của bài, vạch dự đoán */
   const op=(c,o)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-14,toneMapped:false,fog:false});
   const f=new T.PlaneGeometry(1,1);f.rotateX(-Math.PI/2);
   W.zone=new T.Mesh(f,op('#ffb53d',.3));W.bay=new T.Mesh(f,op('#ffb53d',.2));
   W.pathGeo=new T.BufferGeometry();W.pathGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(3*6*600),3));
   W.path=new T.Mesh(W.pathGeo,op('#6fe88c',.85));W.path.frustumCulled=false;for(const o of[W.zone,W.bay,W.path]){o.renderOrder=20;g.add(o)}
-  return W;
 }

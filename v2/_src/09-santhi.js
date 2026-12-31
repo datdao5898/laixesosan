@@ -170,7 +170,7 @@ function useMap(m){
   curMap=m;
   if(m==='exam'&&!EX_BASE)buildExamG3();
   if(m==='exam'&&!EXAM_MAP.grown){EXAM_MAP.grown=true;for(const[x,y]of EX_SIGNS)EXAM_MAP.keep.push([x-2,y-2,x+2,y+2]);growTrees(EXAM_MAP,'exam')}
-  const d=m==='exam'?EXAM_MAP:YARD;
+  const d=m==='exam'?EXAM_MAP:m==='pho'?PHO_MAP:YARD;
   WALL=d.WALL;TREES=d.TREES;BLDS=d.BLDS;Object.assign(HILL,d.hill);
 }
 const frontPt=()=>[s.x+Math.cos(s.h)*CAR.front,s.y+Math.sin(s.h)*CAR.front];
@@ -357,14 +357,14 @@ const EXAM_SINGLES=['start','ped','hill','vet','light','curve','doc','ngang','ra
 function startExam(l){
   exam={l,ids:l.ids,i:0,active:false,st:{},score:100,log:[],t:0,sT:0,over:false,reason:'',pass:false,full:!!l.full,light:'green',speedT:0,timeT:0,rpmHigh:false,lineOn:false,lineT:0,d:null,dI:0,hudT:0};
   if(l.full){const g=[4,8,10];exam.dI=g[Math.floor(Math.random()*g.length)]}
-  lesson.zone=null;
+  lesson.zone=null;if(l.duong)khoiDuong();
   renderExam();
 }
 let logSeq=0;
 function deduct(n,why){
   if(!exam||exam.over)return;
   if(!why.includes(':')&&exam.active)why=ST[exam.ids[exam.i]].name+': '+why;
-  exam.score-=n;exam.log.push({n,why});
+  exam.score-=n;exam.log.push({n,why});if(exam.duong)LOA.noi('tru'+n);
   snd.tone(300,.14,.18,'square',200);say(`−${n} điểm: ${why}`,'bad','ded'+(++logSeq));
   renderExam();
   if(exam.score<80)dq('Điểm dưới 80');
@@ -383,7 +383,7 @@ function endExam(){
   if(exam.pass){doneSet.add(exam.l.id);saveLocal();snd.done();say(`Đạt: ${exam.score} điểm`,'good','done')}
   endExamUi();
 }
-function endExamUi(){exam.light='green';lesson.zone=null;$('dangerFlash').hidden=true;setHL([]);hlKey='';renderExam()}
+function endExamUi(){if(exam.duong){XC.nhuong=null;LOA.noi(exam.pass?'dat':'truot')}exam.light='green';lesson.zone=null;$('dangerFlash').hidden=true;setHL([]);hlKey='';renderExam()}
 function startDanger(){
   exam.d={t:0,phase:1,stopped:false,hz:false,fS:false,fH:false,done:false};
   $('dangerFlash').hidden=false;lesson.zone=null;snd.grind();renderExam();
@@ -408,6 +408,7 @@ function tickExam(dt){
   if(!exam||exam.over)return;
   exam.t+=dt;
   exam.hudT+=dt;if(exam.hudT>.25){exam.hudT=0;renderHud()}
+  if(exam.duong){tickDuong(dt);return}
   const key=exam.ids[exam.i],cur=ST[key],rpm=s.we*RPM;
   /* Lỗi chung của mọi bài */
   if(s.engine&&rpm>RPM_MAX&&!exam.rpmHigh){exam.rpmHigh=true;deduct(5,'Tốc độ động cơ quá 4000 vòng/phút')}
@@ -451,7 +452,7 @@ function tickExam(dt){
 }
 const mmss=t=>{const v=Math.max(0,Math.floor(t));return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')};
 function renderHud(){
-  if(!exam)return;
+  if(!exam)return;if(exam.duong){hudDuong();return}
   const cur=ST[exam.ids[exam.i]];
   const parts=[`<b class="${exam.score<85?'low':''}">${exam.score}</b><span>/100 điểm</span>`];
   if(exam.full)parts.push(`<i>Tổng ${mmss(exam.t)} / 18:00</i>`);
@@ -476,7 +477,7 @@ function renderExam(){
     return;
   }
   log.classList.remove('all');log.innerHTML=lines.slice(-3).join('');
-  $('lessonBtns').hidden=true;
+  $('lessonBtns').hidden=true;if(exam.duong){veDuong();return}
   const cur=ST[exam.ids[exam.i]],d=exam.d;
   const nd=$('need');
   if(d&&!d.done&&exam.full||d&&!d.done&&cur.no===0){

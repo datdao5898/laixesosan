@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Người học trên laixesosan.com</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light dark;--nen:#f6f7f8;--mat:#fff;--ink:#172029;--dim:#56636f;--line:#d9dfe4;--nhan:#0b5cad}
+@media(prefers-color-scheme:dark){:root{--nen:#0f151b;--mat:#161e26;--ink:#e8eef3;--dim:#9db0bf;--line:#2a3641;--nhan:#ffb53d}}
+*{box-sizing:border-box}body{margin:0;background:var(--nen);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:28px 16px 60px}h1{font-size:26px;line-height:1.25;margin:0 0 4px;text-wrap:balance}h2{font-size:18px;margin:32px 0 10px}
+p{margin:0 0 14px;max-width:70ch}.mo{color:var(--dim)}a{color:var(--nhan)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:20px 0 0}
+dl div{background:var(--mat);padding:14px 16px}dt{color:var(--dim);font-size:14px}dd{margin:2px 0 0;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.cuon{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--mat)}table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}tr:last-child td{border-bottom:0}th{color:var(--dim);font-weight:600;font-size:14px}td.so,th.so{text-align:right;font-variant-numeric:tabular-nums}
+button{font:inherit;font-weight:600;color:inherit;background:none;border:1.5px solid var(--line);border-radius:10px;min-height:42px;padding:0 16px;cursor:pointer;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Người học đã đăng nhập</h1>
+<p class="mo" id="chu">Đang tải...</p>
+<div id="nd" hidden>
+<dl id="so"></dl>
+<h2>Danh sách, ai vào gần nhất nằm trên</h2>
+<div class="cuon"><table><thead><tr><th>Tên</th><th>Email</th><th>Đăng nhập lần đầu</th><th>Vào gần nhất</th><th class="so">Số lần vào</th><th class="so">Bài lái</th><th class="so">Câu lý thuyết</th><th class="so">Mô phỏng</th></tr></thead><tbody id="ds"></tbody></table></div>
+<button id="them" hidden>Xem thêm</button>
+<p class="mo" style="margin-top:16px">Trang này chỉ đếm người có đăng nhập. Người học không đăng nhập vẫn vào web bình thường và nằm trong Google Analytics.</p>
+</div>
+</main>
+<script>
+const $=i=>document.getElementById(i),ngay=t=>new Date(t*1000).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});let trang=0;
+async function tai(){
+  const r=await fetch('/api/nguoi-hoc?trang='+trang,{credentials:'same-origin'}).catch(()=>null),j=r?await r.json().catch(()=>({})):{};
+  if(!r||!r.ok){const c=$('chu');c.textContent=!r?'Không nối được máy chủ. Tải lại trang giúp nhé.':r.status===401?'Bạn cần đăng nhập ở trang chủ trước, bằng email quản trị. ':r.status===403?'Tài khoản này không có quyền xem trang quản trị.':r.status===503?'Phần đăng nhập chưa được bật trong Cloudflare.':'Máy chủ đang lỗi. Tải lại trang giúp nhé.';if(r&&r.status===401){const a=document.createElement('a');a.href='/';a.textContent='Về trang chủ';c.append(a)}return}
+  $('chu').textContent='Cập nhật lúc '+ngay(Date.now()/1000);$('nd').hidden=false;
+  if(!trang)for(const[k,v]of[['Tổng số người',j.q.tong],['Mới trong 7 ngày',j.q.moi7],['Mới trong 28 ngày',j.q.moi28],['Vào học hôm qua tới nay',j.q.hoc1],['Vào học trong 7 ngày',j.q.hoc7],['Vào học trong 28 ngày',j.q.hoc28]]){const d=document.createElement('div'),a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v||0;d.append(a,b);$('so').append(d)}
+  for(const n of j.ds){const tr=document.createElement('tr');[[n.ten],[n.email],[ngay(n.tao)],[ngay(n.cuoi)],[n.lan,1],[n.lai,1],[n.lt?`${n.lt} (đúng ${n.ltDung})`:'0',1],[n.mp,1]].forEach(([v,s])=>{const td=document.createElement('td');td.textContent=v;if(s)td.className='so';tr.append(td)});$('ds').append(tr)}
+  if(!j.ds.length&&!trang){const td=document.createElement('td');td.colSpan=8;td.textContent='Chưa có ai đăng nhập.';const tr=document.createElement('tr');tr.append(td);$('ds').append(tr)}
+  $('them').hidden=j.ds.length<100;
+}
+$('them').onclick=()=>{trang++;tai()};tai();
+</script>
+</body>
+</html>

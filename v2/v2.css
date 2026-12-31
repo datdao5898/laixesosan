@@ -53,6 +53,7 @@ kbd{font:600 11px/1 var(--display);background:#0a0e12;border:1px solid var(--lin
 .opts{display:flex;gap:5px;margin-left:auto}
 .opts button{background:var(--o2);border:1px solid #ffffff1c;border-radius:6px;padding:4px 8px;font-size:12px}
 @media(max-width:1400px){.hieu b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#dau{gap:6px 8px;padding:0 10px}}
+@media(max-width:1100px){#mucHoc{min-width:0;overflow-x:auto;scrollbar-width:none}#mucHoc button{flex:none}.opts button{padding:0 7px!important;font-size:12.5px!important}#mucHoc .tk-mo{max-width:84px}}
 @media(max-width:1180px){.opts kbd,#optFov{display:none}#mucHoc button{padding:0 7px;font-size:13px}}
 @media(max-width:940px){#dau{overflow-x:auto}}
 .opts button:hover,.hang button:hover,.nho:hover{border-color:var(--amber)}

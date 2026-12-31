@@ -14,7 +14,7 @@ const snd={ac:null,
       const nb=a.createBuffer(1,a.sampleRate*3,a.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
       const src=a.createBufferSource();src.buffer=nb;src.loop=true;
       const chan=(type,f,q)=>{const b=a.createBiquadFilter(),g=a.createGain();b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.value=0;src.connect(b);b.connect(g);g.connect(this.master);return{b,g}};
-      this.road=chan('lowpass',200,.5);this.wind=chan('bandpass',650,.6);this.squeal=chan('bandpass',1050,5);src.start();
+      this.road=chan('lowpass',200,.5);this.wind=chan('bandpass',650,.6);this.squeal=chan('bandpass',1050,5);this.xe=chan('bandpass',380,.55);src.start();
     }catch(e){this.ac=null}},
   tone(f,t,v=.12,type='sine',f2){if(!this.ac||!opt.sound)return;const a=this.ac,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.0008,a.currentTime+t);o.connect(g);g.connect(this.master);o.start();o.stop(a.currentTime+t)},
   nz(t,f,q,v){if(!this.ac||!opt.sound)return;const a=this.ac,n=a.createBufferSource(),b=a.createBiquadFilter(),g=a.createGain();n.buffer=this.noise;n.loop=true;b.type='bandpass';b.frequency.value=f;b.Q.value=q;g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t);n.connect(b);b.connect(g);g.connect(this.master);n.start();n.stop(a.currentTime+t)},
@@ -34,6 +34,7 @@ const snd={ac:null,
     this.road.b.frequency.setTargetAtTime((300+v*60)*ins*(s.offroad?1.5:1),t,.08);
     this.road.g.gain.setTargetAtTime(Math.pow(Math.min(v/17,1),.9)*.75*ins*rough,t,.08);
     this.wind.g.gain.setTargetAtTime(Math.pow(clamp((v-5)/17,0,1),2)*.2*ins,t,.15);
+    if(this.xe)this.xe.g.gain.setTargetAtTime(opt.sound&&!paused()&&curMap==='pho'?Math.min(XC.on*.42,.55)*ins:0,t,.12);
     this.squeal.g.gain.setTargetAtTime(v>.1&&s.skid?.75*ins:0,t,.03);}
 };
 document.addEventListener('visibilitychange',()=>{if(snd.ac){document.hidden?snd.ac.suspend():snd.ac.resume()}});

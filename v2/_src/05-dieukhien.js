@@ -43,7 +43,7 @@ addEventListener('blur',()=>{look.back=false;look.side=0;Object.assign(inp,{gasK
 /* Nút điều khiển ăn ngay khi chạm. Trình duyệt không tạo sự kiện click khi đang có ngón khác giữ
    trên màn hình, mà người lái luôn phải giữ côn trong lúc vào số hoặc nhả phanh tay. */
 /* Xe tạm dừng khi đang mở danh sách bài hoặc popup "Cách dùng"; lúc đó nút và phím điều khiển cũng không ăn */
-function paused(){return!V.ready||!$('menu').hidden||!$('welcome').hidden||!!bangMo}
+function paused(){return!V.ready||!$('menu').hidden||!$('welcome').hidden||!!bangMo||!!window.gopYMo}
 function press(el,fn){
   el.addEventListener('pointerdown',e=>{if(e.button||paused())return;snd.init();fn()});
   el.addEventListener('click',e=>{if(e.detail===0&&!paused()){snd.init();fn()}if(el.blur)el.blur()});
@@ -90,7 +90,8 @@ function openMenu(){
   LESSONS.forEach((l,i)=>add(l,i+1));add(FREE,'');
   head('Thi sa hình hạng B');add(EXAM_FULL,'');
   head('Luyện từng bài thi');EXAM_SINGLES.forEach(l=>add(l,ST[l.ids[0]].no||'!'));
-  const note=document.createElement('p');note.className='mnote';note.textContent=EXAM_NOTE;list.appendChild(note);
+  head('Thi đường trường');add(DUONG,'');add(DUONG_DAI,'');DUONG_LE.forEach((l,i)=>add(l,i+1));
+  const note=document.createElement('p');note.className='mnote';note.textContent=EXAM_NOTE+' '+DUONG_NOTE;list.appendChild(note);
   $('menu').hidden=false;
 }
 $('lessonName').onclick=openMenu;

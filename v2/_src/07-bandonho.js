@@ -12,7 +12,7 @@ const PAT={
 };
 function dashPath(c,x1,y1,x2,y2){c.moveTo(x1,y1);c.lineTo(x2,y2)}
 function drawGround(c){
-  if(curMap==='exam'){drawExamGround(c);return}
+  if(curMap==='exam'){drawExamGround(c);return}if(curMap==='pho'){veNenPho(c);return}
   c.fillStyle=PAT.grass;c.fillRect(-WALL.x,-WALL.y,WALL.x*2,WALL.y*2);
   // Mép đường
   c.lineJoin='round';c.lineCap='butt';

@@ -198,14 +198,14 @@ function capCoc(){
 /* Màn hình giữa táp-lô: thiết bị báo điểm sát hạch */
 let manKey='',lcdKey='';
 function capManHinh(t){
-  const ex=lesson&&lesson.exam&&exam,cur=ex?ST[exam.ids[Math.min(exam.i,exam.ids.length-1)]]:null,n=ex?null:lesson;
-  const key=ex?[exam.score,exam.i,exam.active,exam.over,Math.floor(exam.t),Math.floor(exam.sT),exam.d&&exam.d.phase].join():[n&&n.id,stepIdx,finished].join();
+  const ex=lesson&&lesson.exam&&exam,cur=ex?exam.duong?{no:0,name:exam.b?BAI_DUONG[exam.b.k].ten:'Chờ loa báo bài'}:ST[exam.ids[Math.min(exam.i,exam.ids.length-1)]]:null,n=ex?null:lesson;
+  const key=ex?[exam.score,exam.i,exam.active,exam.over,Math.floor(exam.t),Math.floor(exam.sT),exam.d&&exam.d.phase,exam.b&&exam.b.k].join():[n&&n.id,stepIdx,finished].join();
   if(key!==manKey){manKey=key;const{x:c,c:cv,t:tx}=X.man,W=cv.width,H=cv.height,F=(s,w=600)=>{c.font=`${w} ${s}px "Be Vietnam Pro","Segoe UI",sans-serif`};
     c.fillStyle='#07131f';c.fillRect(0,0,W,H);c.fillStyle='#0e3f73';c.fillRect(0,0,W,58);c.fillStyle='#fff';c.textBaseline='middle';c.textAlign='left';F(27,700);c.fillText(ex?'THIẾT BỊ CHẤM ĐIỂM':'XE TẬP LÁI',20,31);
     c.textAlign='right';F(25);c.fillText(ex?mmss(exam.t):'Hạng B',W-20,31);c.textAlign='left';
     if(ex){const dA=exam.d&&!exam.d.done&&exam.d.phase===1;if(dA){c.fillStyle='#c81f16';c.fillRect(0,58,W,H-58);c.fillStyle='#fff';c.textAlign='center';F(56,800);c.fillText('NGUY HIỂM!',W/2,170);F(32);c.fillText('Dừng xe, bật đèn khẩn cấp',W/2,245)}
       else{c.fillStyle=exam.score<85?'#ff5b4a':'#3ee07a';F(150,800);c.fillText(String(exam.score),20,155);const w=c.measureText(String(exam.score)).width;c.fillStyle='#9db4c8';F(34);c.fillText('/100 điểm',34+w,190);
-        c.fillStyle='#ffd34d';F(32,700);c.fillText(exam.over?(exam.pass?'KẾT QUẢ: ĐẠT':'KẾT QUẢ: KHÔNG ĐẠT'):cur.no?'BÀI '+cur.no+(exam.active?'':'  (đang đi tới)'):'TÌNH HUỐNG',20,262);c.fillStyle='#fff';F(27);let tt=exam.over?'':cur.name;while(c.measureText(tt).width>W-40)tt=tt.slice(0,-2);c.fillText(tt===(cur&&cur.name)||!tt?tt:tt+'…',20,310)}}
+        c.fillStyle='#ffd34d';F(32,700);c.fillText(exam.over?(exam.pass?'KẾT QUẢ: ĐẠT':'KẾT QUẢ: KHÔNG ĐẠT'):exam.duong?`ĐƯỜNG TRƯỜNG  ${km2(exam.dist)} km`:cur.no?'BÀI '+cur.no+(exam.active?'':'  (đang đi tới)'):'TÌNH HUỐNG',20,262);c.fillStyle='#fff';F(27);let tt=exam.over?'':cur.name;while(c.measureText(tt).width>W-40)tt=tt.slice(0,-2);c.fillText(tt===(cur&&cur.name)||!tt?tt:tt+'…',20,310)}}
     else{c.fillStyle='#ffd34d';F(38,700);c.fillText(n?n.name:'',20,120);c.fillStyle='#d5e2ec';F(28);const st=n&&n.steps&&n.steps[stepIdx];if(finished){c.fillStyle='#3ee07a';F(44,800);c.fillText('Hoàn thành',20,200)}else if(st){let l='',y=180;for(const w of st.t.split(' ')){const q=l?l+' '+w:w;if(c.measureText(q).width>W-40){c.fillText(l,20,y);l=w;y+=42}else l=q}c.fillText(l,20,y)}else c.fillText('Lái tự do',20,180)}
     tx.needsUpdate=true}
   const nh=Math.floor(t/380)%2===0,bl=(s.blink===-1||s.hazard)&&nh,br=(s.blink===1||s.hazard)&&nh,k2=[s.gear,Math.round(kmh(s)),s.hb,s.belt,bl,br,s.engine].join();

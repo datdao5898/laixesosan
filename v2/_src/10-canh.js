@@ -152,7 +152,7 @@ function dsCay(key){
 }
 /* ---------- Mặt nạ nắng: chiếu bóng cây, nhà, cột xuống đất theo hướng mặt trời, vẽ một lần lúc mở sân ---------- */
 function veNang(W){
-  const w=WALL.x*2+60,h=WALL.y*2+60,px=Math.min(4096,V.r.capabilities.maxTextureSize),rt=new T.WebGLRenderTarget(px,Math.round(px*h/w),{format:T.RGFormat,type:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,depthBuffer:false});
+  const[w,h,px0]=W.kNang||[WALL.x*2+60,WALL.y*2+60,4096],px=Math.min(px0,V.r.capabilities.maxTextureSize),rt=new T.WebGLRenderTarget(px,Math.round(px*h/w),{format:T.RGFormat,type:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,depthBuffer:false});
   rt.texture.anisotropy=8;
   const sc=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1),B={blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor,blendEquation:T.AddEquation,depthTest:false,depthWrite:false,side:T.DoubleSide};
   const uni={S:{value:SUN},b:{value:new T.Vector2(2/w,2/h)}},CH='vec4 chieu(vec3 P,float y0){vec2 g=P.xz-S.xz*((P.y-y0)/S.y);return vec4(g.x*b.x,g.y*b.y,0.,1.);}';

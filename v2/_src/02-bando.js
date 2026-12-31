@@ -11,7 +11,7 @@ const YARD={WALL,TREES,BLDS,hill:{...HILL},
 function rng(seed){let x=seed;return()=>(x=(x*16807)%2147483647)/2147483647}
 /* Khoảng cách từ một điểm tới mép đường gần nhất của bản đồ, âm là đang ở trên đường */
 function roadGap(key,x,y){
-  if(key==='exam')return examOutside(x,y);
+  if(key==='exam')return examOutside(x,y);if(key==='pho')return phoGap(x,y);
   let d=99;for(const r of ROADS)d=Math.min(d,segDist(x,y,r)-RW/2);
   return Math.min(d,Math.max(BAY.x0-x,x-BAY.x1,BAY.y0-y,y-BAY.y1));
 }
@@ -31,11 +31,11 @@ function growTrees(d,key){
 growTrees(YARD,'yard');
 function initCones(){return[[BAY.x0,BAY.y0],[BAY.x1,BAY.y0],[BAY.x0,BAY.y1],[BAY.x1,BAY.y1],[BAY.x0,(BAY.y0+BAY.y1)/2],[BAY.x1,(BAY.y0+BAY.y1)/2]].map(([x,y])=>({x,y,vx:0,vy:0,hit:false}))}
 function segDist(px,py,[ax,ay,bx,by]){const dx=bx-ax,dy=by-ay,t=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy),0,1);const ex=px-ax-t*dx,ey=py-ay-t*dy;return Math.sqrt(ex*ex+ey*ey)}
-function isOnRoad(x,y){if(curMap==='exam')return examOutside(x,y)<=.3;for(const r of ROADS)if(segDist(x,y,r)<=RW/2+.3)return true;
+function isOnRoad(x,y){if(curMap==='pho')return phoGap(x,y)<=.3;if(curMap==='exam')return examOutside(x,y)<=.3;for(const r of ROADS)if(segDist(x,y,r)<=RW/2+.3)return true;
   return x>=BAY.x0-.3&&x<=BAY.x1+.3&&y>=BAY.y0-.3&&y<=BAY.y1+.3}
 function carCorners(s,m=0){const c=Math.cos(s.h),n=Math.sin(s.h),w=CAR.width/2+m,o=[];
   for(const[a,b]of[[CAR.front+m,w],[CAR.front+m,-w],[-CAR.rear-m,w],[-CAR.rear-m,-w]])o.push([s.x+a*c-b*n,s.y+a*n+b*c]);return o}
-function isBlocked(s){for(const[x,y]of carCorners(s)){
+function isBlocked(s){if(curMap==='pho')return phoBlocked();for(const[x,y]of carCorners(s)){
     if(Math.abs(x)>WALL.x||Math.abs(y)>WALL.y)return'wall';
     for(const[a,b,w,h]of BLDS)if(x>a&&x<a+w&&y>b&&y<b+h)return'bld';
     for(const[a,b,r]of TREES)if(Math.hypot(x-a,y-b)<r*.45)return'tree';

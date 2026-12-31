@@ -51,6 +51,7 @@ function frame(t){
     if(lesson&&lesson.exam&&exam&&!exam.over&&Math.abs(s.v)>.3)dq('Xử lý không hợp lý gây tai nạn');
     if(Math.abs(s.v)>.8){snd.thud();say(b==='wall'?'Đụng tường rào. Lùi lại.':b==='tree'?'Đụng cây. Lùi lại.':'Đụng nhà. Lùi lại.','bad','crash')}
     s.v=0}
+  if(curMap==='pho')tickXeCo(dt,t);
   tickBody(dt,t);
   if(s.blink&&s.blinkTurn>.75&&Math.abs(s.steer)<.15){s.blink=0}
   if((s.blink||s.hazard)&&Math.floor(t/380)!==Math.floor((t-dt*1000)/380))snd.tick(520);
@@ -82,7 +83,9 @@ function frame(t){
 syncOpts();
 function moBai(){ /* Mở thẳng một bài sa hình từ trang /sa-hinh/<slug>: ?bai=<slug> */
   const DEEP={'xuat-phat':'start','dung-xe-nhuong-nguoi-di-bo':'ped','vet-banh-xe-duong-vong-vuong-goc':'vet','nga-tu-den-tin-hieu':'light','duong-vong-quanh-co':'curve','dung-khoi-hanh-ngang-doc':'hill','ghep-xe-doc':'doc','ghep-xe-ngang':'ngang','duong-sat':'rail','thay-doi-so':'gear','ket-thuc':'finish','tinh-huong-nguy-hiem':'danger'};
-  let k=null;try{k=DEEP[new URLSearchParams(location.search).get('bai')]}catch(e){}
+  let k=null,q='';try{q=new URLSearchParams(location.search).get('bai')||'';k=DEEP[q]}catch(e){}
+  const D={'duong-truong':DUONG,'duong-truong-5km':DUONG_DAI,'duong-truong-xuat-phat':DUONG_LE[0],'duong-truong-tang-so':DUONG_LE[1],'duong-truong-giam-so':DUONG_LE[2],'duong-truong-quay-dau':DUONG_LE[3],'duong-truong-ket-thuc':DUONG_LE[4]}[q];
+  if(D){loadLesson(LESSONS[0]);loadLesson(D);track('lesson_deeplink',{lesson_id:D.id});return}
   if(k){loadLesson(EXAM_SINGLES.find(l=>l.id==='exam-'+k));track('lesson_deeplink',{lesson_id:'exam-'+k})}
   else loadLesson(LESSONS[0]);
 }
@@ -113,8 +116,8 @@ async function khoiDong(){
   }catch(e){console.error(e);$('taiChu').innerHTML='Không tải được hình. Kiểm tra mạng rồi <a href="">tải lại trang</a>, hoặc dùng <a href="/">bản thường</a>.';$('taiO').hidden=true;return}
   let seen=null;try{seen=localStorage.getItem('sts2-welcome')}catch(e){}
   /* Vài khung hình đầu máy còn dựng hiệu ứng nên giật: giữ màn chờ tới khi vẽ xong rồi mới mở */
-  let con=4;const cho=()=>{if(--con>0)return requestAnimationFrame(cho);$('tai').classList.add('xong');setTimeout(()=>{$('tai').hidden=true;if(!seen)openWelcome()},520)};
+  let con=4;const cho=()=>{if(V.dangTai||--con>0)return requestAnimationFrame(cho);$('tai').classList.add('xong');setTimeout(()=>{$('tai').hidden=true;if(!seen)openWelcome()},520)};
   requestAnimationFrame(t=>{frame(t);requestAnimationFrame(cho)});
 }
-window.__v2={s,inp,opt,look,V,X,U,EYE,load:id=>loadLesson([...LESSONS,FREE,EXAM_FULL,...EXAM_SINGLES].find(l=>l.id===id)),get exam(){return exam},get lesson(){return lesson},shift,syncOpts,frame,GUONG,datGuong,ST};
+window.__v2={s,inp,opt,look,V,X,U,EYE,load:id=>loadLesson([...LESSONS,FREE,EXAM_FULL,...EXAM_SINGLES,DUONG,DUONG_DAI,...DUONG_LE].find(l=>l.id===id)),XC,PHO,get exam(){return exam},get lesson(){return lesson},shift,syncOpts,frame,GUONG,datGuong,ST};
 khoiDong();
