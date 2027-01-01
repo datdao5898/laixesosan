@@ -121,7 +121,7 @@ function shift(g){
   const nr=Math.abs(s.v)/CAR.R*CAR.ratios[g]*CAR.final*RPM;
   if(nr>6600){snd.grind();say(`Xe đang nhanh quá so với số ${g}. Giảm tốc trước.`,'bad','over');return}
   s.gear=g;snd.clunk();
-  if(g==='R'&&opt.view==='cab')say('Giữ B để ngoái nhìn phía sau. Gương đã hạ xuống để thấy bánh sau.','','cabrev');
+  if(g==='R'&&opt.view==='cab')say((NG.dt?'Giữ nút nhìn sau':'Giữ B')+' để ngoái nhìn phía sau. Gương đã hạ xuống để thấy bánh sau.','','cabrev');
 }
 function flash(hl){const el=document.querySelector(`[data-hl="${hl}"]`);if(!el)return;el.classList.add('glow');setTimeout(()=>{el.classList.remove('glow');hlKey=''},1200)}
 function ignition(){

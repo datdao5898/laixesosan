@@ -50,14 +50,25 @@ function press(el,fn){
   el.addEventListener('pointerdown',e=>{if(e.button||paused())return;snd.init();fn()});
   el.addEventListener('click',e=>{if(e.detail===0&&!paused()){snd.init();fn()}if(el.blur)el.blur()});
 }
+/* ---- Điện thoại nằm ngang ----
+   NG (đặt ở đầu index.html) cho biết trang đang chạy kiểu điện thoại và có đang xoay 90 độ không. Khi xoay, tọa độ chạm và khung của các nút
+   phải đổi về hệ tọa độ của trang: diem() cho điểm chạm, hop() cho khung của một phần tử. */
+const NG=window.NG||{dt:false,xoay:false};
+const diem=e=>NG.xoay?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY};
+function hop(el){const r=el.getBoundingClientRect();return NG.xoay?{left:r.top,right:r.bottom,top:innerWidth-r.right,bottom:innerWidth-r.left,width:r.height,height:r.width}:r}
+/* Hai ngón cái phải làm hết việc: côn (và ga, nếu bật) đứng yên ở chỗ vừa thả tay để ngón đó còn vào số hoặc đạp phanh */
+const GIU={clutch:true,gas:false};
+document.querySelectorAll('[data-giu]').forEach(b=>press(b,()=>{const k=b.dataset.giu;GIU[k]=!GIU[k];b.setAttribute('aria-pressed',GIU[k]);if(!GIU[k])inp[k+'Ptr']=null;track('pedal_hold',{pedal:k,on:GIU[k]})}));
 const PED={};
 document.querySelectorAll('.pedal').forEach(p=>{
   const name=p.dataset.p,track=p.querySelector('.track'),key=name+'Ptr';
   PED[name]={plate:p.querySelector('.plate'),fill:p.querySelector('.fill'),pv:p.querySelector('.pv'),track};
-  const val=e=>{const r=track.getBoundingClientRect();return clamp((e.clientY-r.top-15)/(r.height-30),0,1)};
-  track.addEventListener('pointerdown',e=>{snd.init();track.setPointerCapture(e.pointerId);inp[key]=val(e);e.preventDefault()});
-  track.addEventListener('pointermove',e=>{if(inp[key]!=null)inp[key]=val(e)});
-  const up=()=>{inp[key]=null};track.addEventListener('pointerup',up);track.addEventListener('pointercancel',up);
+  /* lech: bàn đạp đang đứng yên mà chạm vào thì đi tiếp từ chỗ đó, không nhảy theo ngón tay; chạm thấp hơn hẳn thì coi như đạp thêm */
+  let tay=false,lech=0;
+  const val=e=>{const r=hop(track);return(diem(e).y-r.top-15)/(r.height-30)};
+  track.addEventListener('pointerdown',e=>{if(NG.dt&&paused())return;snd.init();track.setPointerCapture(e.pointerId);const v=val(e),c=inp[key];lech=NG.dt&&c!=null&&v<c+22/(hop(track).height-30)?c-clamp(v,0,1):0;tay=true;inp[key]=clamp(v+lech,0,1);e.preventDefault()});
+  track.addEventListener('pointermove',e=>{if(tay&&inp[key]!=null)inp[key]=clamp(val(e)+lech,0,1)});
+  const up=()=>{tay=false;if(!(NG.dt&&GIU[name]&&inp[key]>.04))inp[key]=null};track.addEventListener('pointerup',up);track.addEventListener('pointercancel',up);
 });
 { /* Cần số */
   const POS={'1':[25,25],'3':[60,25],'5':[95,25],'N':[60,75],'2':[25,125],'4':[60,125],'R':[95,125]};
@@ -71,7 +82,18 @@ document.querySelectorAll('.pedal').forEach(p=>{
     g.appendChild(el);
   }
   window.__POS=POS;
+  if(NG.dt)$('gate').setAttribute('viewBox','6 6 108 138');
 }
+/* Vô lăng cho ngón cái: xoay 300 độ là hết lái, ít hơn vô lăng thật để khỏi phải nhấc tay nhiều lần */
+const VL_TAY=300;
+{const w=$('vlTay');let id=null,a0=0;
+  const goc=e=>{const r=hop(w),p=diem(e);return Math.atan2(p.y-r.top-r.height/2,p.x-r.left-r.width/2)};
+  w.addEventListener('pointerdown',e=>{if(id!=null||paused())return;snd.init();w.setPointerCapture(e.pointerId);id=e.pointerId;a0=goc(e);inp.wheelPtr=true;e.preventDefault()});
+  w.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const a=goc(e);let d=a-a0;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;a0=a;s.steer=clamp(s.steer+d*180/Math.PI/VL_TAY,-1,1)});
+  const tha=e=>{if(e.pointerId!==id)return;id=null;inp.wheelPtr=false};w.addEventListener('pointerup',tha);w.addEventListener('pointercancel',tha);
+}
+press($('gocNhin'),()=>toggleView());
+$('lesson').addEventListener('pointerdown',e=>{if(NG.dt&&!e.target.closest('button'))$('lesson').classList.toggle('het')});
 press($('btnIgn'),ignition);
 press($('btnHb'),toggleHb);
 press($('blinkL'),()=>toggleBlink(-1));
@@ -96,7 +118,7 @@ function openMenu(){
   const note=document.createElement('p');note.className='mnote';note.textContent=EXAM_NOTE+' '+DUONG_NOTE;list.appendChild(note);
   $('menu').hidden=false;
 }
-$('lessonName').onclick=openMenu;
+$('lessonName').onclick=$('btnMenu').onclick=openMenu;
 $('menuClose').onclick=()=>{$('menu').hidden=true};
 $('menu').addEventListener('click',e=>{if(e.target===$('menu'))$('menu').hidden=true});
 /* Ba góc nhìn lần lượt: khoang lái, từ ngoài xe, từ trên cao */
@@ -107,11 +129,11 @@ $('optView').onclick=e=>{toggleView();e.currentTarget.blur()};
   b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);look.back=true;e.preventDefault()});
   const off=()=>{look.back=false};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);
   const w=$('world');let px=null,py=0,vl=null;
-  w.addEventListener('pointerdown',e=>{if(paused())return;snd.init();w.setPointerCapture(e.pointerId);const q=vlManHinh(),d=Math.hypot(e.clientX-q.x,(e.clientY-q.y)*1.15);
-    if(q.ok&&d<q.r*1.25&&d>q.r*.35){vl={x:q.x,y:q.y,a:Math.atan2(e.clientY-q.y,e.clientX-q.x)};inp.wheelPtr=true;w.style.cursor='grabbing'}else if(opt.view!=='top'){px=e.clientX;py=e.clientY}});
-  w.addEventListener('pointermove',e=>{
-    if(vl){const a=Math.atan2(e.clientY-vl.y,e.clientX-vl.x);let d=a-vl.a;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;vl.a=a;s.steer=clamp(s.steer+d/(3*Math.PI),-1,1);return}
-    if(px==null)return;const m=opt.view==='chase'?Math.PI:2.2;look.drag=clamp(look.drag-(e.clientX-px)*.0045,-m,m);look.pitch=clamp(look.pitch+(e.clientY-py)*.003,-.7,.5);px=e.clientX;py=e.clientY});
+  w.addEventListener('pointerdown',e=>{if(paused())return;snd.init();w.setPointerCapture(e.pointerId);const q=vlManHinh(),{x:X1,y:Y1}=diem(e),d=Math.hypot(X1-q.x,(Y1-q.y)*1.15);
+    if(q.ok&&d<q.r*1.25&&d>q.r*.35){vl={x:q.x,y:q.y,a:Math.atan2(Y1-q.y,X1-q.x)};inp.wheelPtr=true;w.style.cursor='grabbing'}else if(opt.view!=='top'){px=X1;py=Y1}});
+  w.addEventListener('pointermove',e=>{const{x:X1,y:Y1}=diem(e);
+    if(vl){const a=Math.atan2(Y1-vl.y,X1-vl.x);let d=a-vl.a;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;vl.a=a;s.steer=clamp(s.steer+d/(3*Math.PI),-1,1);return}
+    if(px==null)return;const m=opt.view==='chase'?Math.PI:2.2;look.drag=clamp(look.drag-(X1-px)*.0045,-m,m);look.pitch=clamp(look.pitch+(Y1-py)*.003,-.7,.5);px=X1;py=Y1});
   const end=()=>{if(vl){vl=null;inp.wheelPtr=false;w.style.cursor=''}px=null;look.drag=0;look.pitch=0};w.addEventListener('pointerup',end);w.addEventListener('pointercancel',end);
 }
 function syncOpts(){

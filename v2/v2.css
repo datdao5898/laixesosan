@@ -114,3 +114,83 @@ kbd{font:600 11px/1 var(--display);background:#0a0e12;border:1px solid var(--lin
 @media (max-width:900px){#trai{width:auto;right:14px;bottom:188px}#stepWhy,#stepKeys,#mini,#reco{display:none}#phai{left:14px;justify-content:space-between}#pedals{flex:1;grid-template-columns:repeat(3,1fr)}#hopSo .goi{display:none}#coach{top:auto;bottom:310px;max-width:90vw}#doc{width:92px}}
 @media (prefers-reduced-motion:reduce){.glow,#dangerFlash{animation:none}.glow{box-shadow:0 0 0 3px var(--amber)}}
 #taiV1{color:var(--dim);font-size:13.5px}#chamV1{background:var(--o2);border:1px solid var(--amber);border-radius:6px;padding:7px 10px;font-size:13px;font-weight:600;color:var(--amber);text-decoration:none;pointer-events:auto}
+
+/* ---- Điện thoại, luôn nằm ngang (lớp dt và xoay do đoạn mã đầu index.html gắn) ----
+   Ngón trái: công tắc và vô lăng. Ngón phải: bàn đạp, cạnh đó là cần số. Dải chữ nằm trên cùng, giữa màn hình để trống cho kính lái.
+   --T bề cao dải chữ, --L và --R bề rộng cột trái và cột phải, --sl --sr --sb phần khuyết và thanh vuốt của máy. */
+.cdt{display:none}
+.dt{--T:48px;--L:clamp(122px,calc(var(--W)*.19),172px);--R:clamp(144px,calc(var(--W)*.215),196px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);overflow:hidden;overscroll-behavior:none}
+.dt.xoay{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--sb:env(safe-area-inset-left,0px)}
+.dt body{position:fixed;left:0;top:0;width:var(--W);height:var(--H);touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.dt.xoay body{transform-origin:0 0;transform:translateX(var(--H)) rotate(90deg)}
+.dt #dau,.dt #bangHoc,.dt kbd,.dt .goi,.dt #mini,.dt #dots,.dt #stepKeys,.dt #stepWhy,.dt #btnMin,.dt #vl,.dt .pmeta,.dt .rt{display:none!important}
+.dt #view{inset:0}
+.dt button{touch-action:none}
+
+.dt #lesson{left:0;right:0;top:0;width:auto;max-width:none;min-height:var(--T);border:0;border-bottom:1px solid #ffffff1c;border-radius:0;padding:4px calc(var(--sr) + 8px) 5px calc(var(--sl) + 8px);display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;grid-template-areas:"mn ten so diem lai" "mn chu chu diem lai";gap:0 10px;align-items:center;align-content:center;z-index:5}
+.dt .lhead{display:contents}
+.dt #btnMenu{display:block;grid-area:mn;min-height:36px;padding:0 13px;font-size:13px;font-weight:600;color:var(--amber);border-color:var(--amber)}
+.dt #btnRestart{grid-area:lai;min-height:36px;padding:0 11px}
+.dt #lessonName{grid-area:ten;padding:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dt #stepNo{grid-area:so;white-space:nowrap}
+.dt #stepText{grid-area:chu;font-size:15px;line-height:1.25;text-wrap:wrap}
+.dt #examBox{display:contents}.dt #examHud{grid-area:diem;border:0;padding:0;gap:0 8px;max-width:190px;justify-content:flex-end}.dt #examHud b{font-size:20px}.dt #examHud span{margin-left:-5px}.dt #examHud i{font-size:11px}
+.dt #examLog{display:none}.dt #examLog.all{display:flex;grid-column:1/-1;max-height:calc(var(--H)*.4);touch-action:pan-x pan-y}
+.dt #need{position:absolute;top:calc(100% + 6px);left:calc(var(--sl) + var(--L) + 18px);max-width:calc(var(--W) - var(--sl) - var(--sr) - var(--L) - var(--R) - 44px);padding:5px 10px;font-size:13px}
+.dt .lbtns{grid-column:1/-1;margin:5px 0 3px}.dt .lbtns button{min-height:42px;padding:0 16px}
+/* Bài thi: bỏ tên phần thi (đã có nút Menu) để dành chỗ cho hai dòng dặn cách làm, chạm vào dải chữ thì hiện hết. Xong bài: dải chữ mở ra thành bảng kết quả */
+.dt:has(#examBox:not([hidden])){--T:62px}
+.dt #lesson:has(#examBox:not([hidden])){grid-template-areas:"mn chu so diem lai" "mn vi vi diem lai"}
+.dt #lesson:has(#examBox:not([hidden])) #lessonName{display:none}.dt #lesson:has(#examBox:not([hidden])) #stepText{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dt #lesson:has(#examBox:not([hidden])) #stepWhy{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;grid-area:vi;font-size:12px;line-height:1.25;overflow:hidden}
+.dt #lesson.het:has(#examBox:not([hidden])) #stepWhy{display:block!important}
+.dt #lesson:has(#lessonBtns:not([hidden])) #stepWhy{display:block!important;grid-column:2/-1;font-size:12.5px}
+
+/* Cột trái */
+.dt #trai{left:calc(var(--sl) + 7px);right:auto;top:calc(var(--T) + 7px);bottom:calc(var(--sb) + 8px);width:var(--L);padding:0;background:none;border:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,clamp(30px,calc((var(--H) - var(--T) - var(--sb) - var(--L) - 32px)/3),46px)) minmax(0,1fr);gap:5px}
+.dt #trai .hang{display:contents}
+.dt #trai .hang button{min-width:0;padding:0 2px;font-size:11.5px;line-height:1.15;font-weight:500;white-space:normal;background:#141b23d9}
+.dt #btnIgn{grid-area:1/1}.dt #btnBelt{grid-area:1/2}.dt #btnHaz{grid-area:2/1}.dt #btnHb{grid-area:2/2}.dt #blinkL{grid-area:3/1}.dt #blinkR{grid-area:3/2}
+.dt #trai #blinkL.on,.dt #trai #blinkR.on{background:var(--amber)}.dt #trai #btnHb.on,.dt #trai #btnHaz.on{background:var(--brake)}.dt #trai #btnBelt.on{background:var(--gas)}
+.dt #vlTay{display:flex;align-items:flex-end;justify-content:center;grid-area:4/1/5/3;min-height:0;position:relative;touch-action:none;border-radius:50%;align-self:end;justify-self:center;height:100%;max-height:var(--L);aspect-ratio:1;max-width:100%}
+.dt #vlTay svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 3px #000a)}
+#vlXoay{transform-origin:60px 60px}#vlTay.het #vlVanh{stroke:var(--amber)}
+#vlHet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--amber);color:#241700;font:700 11px/1 var(--display);border-radius:5px;padding:4px 6px;white-space:nowrap;pointer-events:none}
+
+/* Cột phải */
+.dt #phai{display:contents}
+.dt #pedals{position:absolute;right:calc(var(--sr) + 8px);top:calc(var(--T) + 50px);bottom:calc(var(--sb) + 8px);width:var(--R);display:grid;grid-template-columns:repeat(3,1fr);gap:7px;z-index:4}
+.dt .pedal{gap:5px;min-height:0}
+.dt .pname{height:34px;display:flex;align-items:center;font-size:12.5px;text-shadow:0 0 4px #000,0 0 2px #000}
+.dt .pedal:has(.giu) .pname{display:none}
+.dt .giu{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:34px;border-radius:7px;padding:0;font:700 12.5px/1 var(--display);color:var(--c);background:#141b23d9;border:1px solid var(--c)}
+.dt .giu::after{content:"tự nhả";font:500 10px/1 var(--body);white-space:nowrap}
+.dt .giu[aria-pressed="true"]{background:var(--c);color:#0b1015}.dt .giu[aria-pressed="true"]::after{content:"giữ yên"}
+.dt .track{background:#0a0e12b8;min-height:0}.dt .plate{left:4px;right:4px}.dt .fill{opacity:.34}
+.dt #hopSo{position:absolute;right:calc(var(--sr) + var(--R) + 17px);bottom:calc(var(--sb) + 8px);height:clamp(132px,calc(var(--H)*.44),172px);aspect-ratio:.783;background:#10151b9e;border-radius:10px;z-index:4}
+.dt #gate{width:100%;height:100%}.dt .slot text{font-size:16px}
+.dt #gocNhin,.dt #trai .hang #btnLook{display:block;position:fixed;top:calc(var(--T) + 7px);height:37px;width:calc((var(--R) - 7px)/2);padding:0 3px;font-size:11.5px;line-height:1.15;font-weight:500;white-space:normal;background:#141b23d9;border:1px solid var(--line);border-radius:6px;z-index:4}
+.dt #gocNhin{right:calc(var(--sr) + 8px)}.dt #trai .hang #btnLook{right:calc(var(--sr) + 8px + (var(--R) + 7px)/2)}
+
+/* Giữa màn hình */
+.dt #doc{position:absolute;left:calc(var(--sl) + var(--L) + 18px);bottom:calc(var(--sb) + 8px);width:auto;display:grid;grid-template-columns:auto 62px;align-items:center;gap:2px 10px;background:#10151bb8;border-radius:8px;padding:5px 10px;z-index:4}
+.dt .so{font-size:12px;gap:7px}.dt .so b{font-size:20px}.dt #roGear{font-size:22px!important;min-width:16px}
+@media (max-width:620px) and (orientation:landscape),(max-height:620px) and (orientation:portrait){.dt #doc{grid-template-columns:auto;padding:5px 8px}.dt .rpm{display:none}}
+.dt #reco{display:block;position:absolute;left:0;bottom:calc(100% + 5px);min-height:0;white-space:nowrap}.dt #reco:not(:empty){background:#10151bd9;border-radius:6px;padding:4px 8px}
+.dt #coach{left:calc(var(--sl) + var(--L) + 18px);right:calc(var(--sr) + var(--R) + 22px);top:calc(var(--T) + 7px);bottom:auto;margin:0 auto;transform:none;width:fit-content;max-width:330px;font-size:13.5px;padding:6px 11px}
+.dt #lesson:has(#need:not([hidden]))~#coach{top:calc(var(--T) + 42px)}
+.dt #guongPhai{top:calc(var(--T) + 7px);right:calc(var(--sr) + var(--R) + 17px);transform:none;width:calc(var(--W)*.2)}
+.dt #guongPhai:not([hidden])~#coach{right:calc(var(--sr) + var(--R) + var(--W)*.2 + 26px)}
+.dt #topbar{top:calc(var(--T) + 7px);right:calc(var(--sr) + var(--R) + 17px)}.dt #guongPhai:not([hidden])~#topbar{top:calc(var(--T) + var(--W)*.124 + 14px)}
+.dt #chamV1{padding:5px 9px;font-size:12px}
+
+/* Bảng Menu phủ cả màn hình */
+.dt #menu{padding:8px calc(var(--sr) + 8px) 8px calc(var(--sl) + 8px);touch-action:pan-x pan-y}
+.dt #menu button,.dt #menu a,.dt #welcome button{touch-action:manipulation}
+.dt #menuCard{width:100%;padding:0 12px 12px}.dt #menuCard>.lhead{display:flex;position:sticky;top:-8px;background:var(--nen);padding:9px 0 7px;z-index:1}.dt #menuClose{min-height:38px;padding:0 16px;font-size:13px}
+.dt #menuCard .opts{display:flex;flex-wrap:wrap;margin:0;gap:7px}.dt #menuCard .opts button,.dt #moV1{display:flex;align-items:center;min-height:38px;padding:0 12px;font-size:13px}.dt #menuCard .opts #optView,.dt #menuCard .opts #optMini,.dt #menuCard .opts #optHud{display:none}
+.dt #menuList{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr))}.dt #menuList .mhead,.dt #menuList .mnote{grid-column:1/-1}
+
+/* Hộp chào: cách lái bằng hai ngón cái */
+.dt .wsteps:not(.cdt){display:none}.dt .wsteps.cdt{display:flex;gap:6px}.dt .wsteps li{font-size:13px;line-height:1.4;gap:9px}.dt .wsteps .n{width:20px;height:20px;line-height:20px;font-size:12px}
+.dt #welcome{padding:8px;touch-action:pan-x pan-y}.dt #welcomeCard{width:600px;padding:13px 16px;gap:9px}.dt #welcomeCard h2{font-size:18px}.dt .wbtns .primary{padding:10px}

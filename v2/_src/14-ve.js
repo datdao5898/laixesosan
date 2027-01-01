@@ -45,11 +45,14 @@ const mucNhin=()=>{
   const g=opt.view==='cab'?clamp(s.steer,-1,1)*(.10+.26*clamp(1-Math.abs(kmh(s))/15,0,1))*(s.v<-.05?0:1):0;return[look.drag+g,look.pitch];
 };
 let camH=null;
+/* Điện thoại: nút nằm hai bên màn hình, nên dời tâm hình vào giữa khoảng trống và chọn góc nhìn vừa đủ rộng để gương trái không nằm dưới nút */
+const KT={co:false,trai:0,phai:0,so:0};
+function doKhungTrong(){KT.co=NG.dt;if(!NG.dt)return;const v=hop($('view')),t=hop($('trai')),p=hop($('pedals')),g=hop($('hopSo'));KT.trai=t.right-v.left;KT.phai=p.left-v.left;KT.so=g.left-v.left}
 function datMay(w,h,dt){
   const c=V.cam,[ty,tp]=mucNhin(),e=1-Math.exp(-dt*(look.back||look.side?9:7));look.yaw+=(ty-look.yaw)*e;look.py+=(tp-look.py)*e;c.aspect=w/h;
   const cab=opt.view==='cab';uKinh.k.value=cab?.03:1;uKinh.a.value=cab?.035:.30;for(const m of X.aoI)m.aoMapIntensity=cab?7:3;
   if(cab){
-    const f=Math.max(opt.fovK,.40*h/w*1.18);c.fov=2*Math.atan(.5*h/(f*w))*180/Math.PI;c.near=.06;
+    const f=KT.co?Math.min(.5,(KT.phai-KT.trai)/2/w/.85)*opt.fovK/.47:Math.max(opt.fovK,.40*h/w*1.18);c.fov=2*Math.atan(.5*h/(f*w))*180/Math.PI;c.near=.06;
     const q=clamp((Math.abs(look.yaw)-.9)/1.7,0,1);mayTrongXe(c,look.yaw,BASE_PITCH+look.py,-.02*q,.06*q,look.yaw>0?.24*q:-.05*q);
   }else if(opt.view==='chase'){
     if(camH==null)camH=s.h;let d=s.h-camH;d=Math.atan2(Math.sin(d),Math.cos(d));camH+=d*(1-Math.exp(-dt*3.2));
@@ -60,6 +63,7 @@ function datMay(w,h,dt){
     updateCam(w,h);const a=opt.heading?cam.a:-Math.PI/2,el=1.0,z=cam.z*1.5*(opt.topK||1);c.fov=32;c.near=2;const D=h/(2*Math.tan(16*Math.PI/180)*z),y=hillH(cam.x,cam.y),p=v3(cam.x-Math.cos(a)*D*Math.cos(el),y+D*Math.sin(el),cam.y-Math.sin(a)*D*Math.cos(el));
     c.matrix.lookAt(p,v3(cam.x,y,cam.y),v3(0,1,0)).setPosition(p);c.updateMatrixWorld(true);
   }
+  if(KT.co)c.setViewOffset(w,h,w/2-(KT.trai+(cab?KT.phai:KT.so))/2,0,w,h);else if(c.view)c.view=null;
   c.updateProjectionMatrix();
 }
 const _f=new T.Frustum(),_b=new T.Box3();
@@ -107,7 +111,7 @@ function chonGuong(o,pip){
   if(o.length<2)return o;const d=(pip||s.gear==='R'?['phai','trai','phai','trai','giua']:['trai','giua','phai']).filter(k=>o.includes(k));return[d[guongT%d.length]];
 }
 let vw=0,vh=0;
-function kichThuoc(ep){const r=$('view').getBoundingClientRect(),w=Math.max(2,Math.round(r.width)),h=Math.max(2,Math.round(r.height));if(!ep&&w===vw&&h===vh)return;vw=w;vh=h;V.r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)*V.q);V.r.setSize(w,h,false)}
+function kichThuoc(ep){const r=hop($('view')),w=Math.max(2,Math.round(r.width)),h=Math.max(2,Math.round(r.height));if(!ep&&w===vw&&h===vh)return;vw=w;vh=h;doKhungTrong();V.r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)*V.q);V.r.setSize(w,h,false)}
 function canGuongPhai(){
   if(opt.view!=='cab'||look.back||look.side)return false;const ex=lesson&&lesson.exam&&exam&&!exam.over&&exam.active?exam.ids[exam.i]:'';
   return s.gear==='R'||s.blink===1||ex==='ngang'||ex==='vet'||ex==='doc'||!!(lesson&&(lesson.bay||lesson.id==='rev'));
@@ -137,9 +141,9 @@ function veKhung(t,dt){
   if(W.xe)locPho(W,false);
   veBong(c);r.setRenderTarget(null);r.setViewport(0,0,vw,vh);r.setScissorTest(false);r.render(V.sc,V.cam);
   if(pip){/* Ô gương phải: đúng hình người lái thấy khi liếc sang gương phải */
-    const q=$('guongPhai').getBoundingClientRect(),v=$('view').getBoundingClientRect(),w=q.width,h=q.height,p=V.phu,C=X.guong.phai.C,dx=C.x-EYE.x,dy=C.y-EYE.y,dz=C.z-EYE.z,yaw=Math.atan2(dz,dx),l=Math.hypot(dx,dz);
+    const q=hop($('guongPhai')),v=hop($('view')),w=q.width,h=q.height,p=V.phu,C=X.guong.phai.C,dx=C.x-EYE.x,dy=C.y-EYE.y,dz=C.z-EYE.z,yaw=Math.atan2(dz,dx),l=Math.hypot(dx,dz);
     p.aspect=w/h;p.fov=2*Math.atan(.083/Math.hypot(l,dy))*180/Math.PI;p.updateProjectionMatrix();mayTrongXe(p,yaw+.004,Math.atan2(dy,l));
     r.autoClear=false;const X0=q.left-v.left,Y0=v.bottom-q.bottom;r.setViewport(X0,Y0,w,h);r.setScissor(X0,Y0,w,h);r.setScissorTest(true);r.clear();r.render(V.sc,p);r.setScissorTest(false);r.autoClear=true}
 }
 /* Vô lăng trên màn hình: tâm và bán kính (điểm ảnh), để kéo bằng chuột */
-function vlManHinh(){const a=v3(1.8857,.8564,-.3668).applyMatrix4(X.than.matrixWorld),b=v3(1.8857,.8564,-.3668+.19).applyMatrix4(X.than.matrixWorld),q=p=>{p.project(V.cam);return[(p.x+1)/2*vw,(1-p.y)/2*vh,p.z]},A=q(a),B=q(b),k=$('view').getBoundingClientRect();return{x:A[0]+k.left,y:A[1]+k.top,r:Math.hypot(B[0]-A[0],B[1]-A[1]),ok:A[2]<1&&opt.view==='cab'}}
+function vlManHinh(){const a=v3(1.8857,.8564,-.3668).applyMatrix4(X.than.matrixWorld),b=v3(1.8857,.8564,-.3668+.19).applyMatrix4(X.than.matrixWorld),q=p=>{p.project(V.cam);return[(p.x+1)/2*vw,(1-p.y)/2*vh,p.z]},A=q(a),B=q(b),k=hop($('view'));return{x:A[0]+k.left,y:A[1]+k.top,r:Math.hypot(B[0]-A[0],B[1]-A[1]),ok:A[2]<1&&opt.view==='cab'}}

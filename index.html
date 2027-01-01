@@ -5,6 +5,12 @@
 <script>/* Chỉ đo lượt dùng khi chạy trên trang thật */
 if(/(^|\.)laixesosan\.com$/.test(location.hostname))(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f)})(window,document,'script','dataLayer','GTM-5GVTSRJW');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* Điện thoại mở bản 3D thì luôn nằm ngang: màn hình đang dọc thì xoay cả trang 90 độ (iPhone không cho web tự xoay màn hình).
+   NG.W, NG.H là bề ngang, bề cao của trang sau khi xoay. */
+window.NG=(function(){var o={dt:false,xoay:false,W:0,H:0},R=document.documentElement;
+function dat(){var w=innerWidth,h=innerHeight;o.dt=/[?&]mo=1/.test(location.search)&&matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=540;
+o.xoay=o.dt&&h>w;o.W=o.xoay?h:w;o.H=o.xoay?w:h;R.classList.toggle('dt',o.dt);R.classList.toggle('xoay',o.xoay);R.style.setProperty('--W',o.W+'px');R.style.setProperty('--H',o.H+'px')}
+dat();addEventListener('resize',dat);addEventListener('load',dat);return o})();</script>
 <title>Sân Tập Số Sàn – Mô phỏng lái xe số sàn và sa hình hạng B</title>
 <meta name="description" content="Tập lái ô tô số sàn miễn phí ngay trên trình duyệt: côn, ga, phanh, điểm bám, lên xuống số và 11 bài sa hình hạng B chấm điểm theo Thông tư 12/2025/TT-BCA.">
 <meta name="robots" content="index, follow">
@@ -64,6 +70,8 @@ if(/(^|\.)laixesosan\.com$/.test(location.hostname))(function(w,d,s,l,i){w[l]=w[
     <button id="optHud">Ẩn bảng nút <kbd>U</kbd></button>
     <button id="optHinh"></button>
     <button id="optSnd" aria-pressed="true">Âm thanh</button>
+    <button id="optDung" class="cdt">Cách dùng</button>
+    <button id="optFull" class="cdt">Toàn màn hình</button>
     <a id="moV1" href="/v1/" title="Bản cũ: nhìn từ trên cao, chạy nhẹ hơn">Bản cũ (v1)</a>
   </div>
 </header>
@@ -78,6 +86,7 @@ if(/(^|\.)laixesosan\.com$/.test(location.hostname))(function(w,d,s,l,i){w[l]=w[
 
   <section id="lesson" class="o">
     <div class="lhead">
+      <button class="nho cdt" id="btnMenu">Menu</button>
       <button id="lessonName" aria-haspopup="dialog" title="Chọn bài"></button>
       <button class="nho" id="btnRestart">Làm lại</button>
       <button class="nho" id="btnMin" aria-pressed="false">Thu gọn</button>
@@ -115,6 +124,7 @@ if(/(^|\.)laixesosan\.com$/.test(location.hostname))(function(w,d,s,l,i){w[l]=w[
       <button id="btnLook">Giữ để nhìn sau <kbd>B</kbd></button>
       <span class="goi"><kbd>Z</kbd> trái <kbd>C</kbd> phải</span>
     </div>
+    <div id="vlTay" class="cdt" data-hl="wheel" role="slider" aria-label="Vô lăng" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 120 120" aria-hidden="true"><g id="vlXoay"><circle cx="60" cy="60" r="49" fill="none" stroke="#0a0e12" stroke-width="18"/><circle id="vlVanh" cx="60" cy="60" r="49" fill="none" stroke="#cfd8df" stroke-width="13"/><path d="M15 54h28a18 18 0 0 1 34 0h28M60 74v30" fill="none" stroke="#cfd8df" stroke-width="11"/><circle cx="60" cy="61" r="14" fill="#cfd8df"/><path d="M60 4.5v13" stroke="#ffb53d" stroke-width="12"/></g></svg><span id="vlHet" hidden>Hết lái</span></div>
   </section>
 
   <section id="phai" class="o" aria-label="Vô lăng, bàn đạp, cần số">
@@ -128,6 +138,7 @@ if(/(^|\.)laixesosan\.com$/.test(location.hostname))(function(w,d,s,l,i){w[l]=w[
     <div id="pedals">
       <div class="pedal" data-p="clutch" data-hl="clutch" style="--c:var(--clutch)">
         <div class="pname">CÔN</div>
+        <button class="giu cdt" data-giu="clutch" aria-pressed="true"><b>CÔN</b></button>
         <div class="track" role="slider" aria-label="Bàn đạp côn" aria-valuemin="0" aria-valuemax="100"><div class="fill"></div><div class="bite" style="top:42%;height:28%"></div><div class="plate"></div></div>
         <div class="pmeta"><span class="pv">0%</span><kbd title="Phím cách">Space</kbd></div>
       </div>
@@ -138,6 +149,7 @@ if(/(^|\.)laixesosan\.com$/.test(location.hostname))(function(w,d,s,l,i){w[l]=w[
       </div>
       <div class="pedal" data-p="gas" data-hl="gas" style="--c:var(--gas)">
         <div class="pname">GA</div>
+        <button class="giu cdt" data-giu="gas" aria-pressed="false"><b>GA</b></button>
         <div class="track" role="slider" aria-label="Bàn đạp ga" aria-valuemin="0" aria-valuemax="100"><div class="fill"></div><div class="plate"></div></div>
         <div class="pmeta"><span class="pv">0%</span><span><kbd>I</kbd> <kbd title="Giữ đều ga">S</kbd></span></div>
       </div>
@@ -151,6 +163,7 @@ if(/(^|\.)laixesosan\.com$/.test(location.hostname))(function(w,d,s,l,i){w[l]=w[
       <div class="goi">Đạp côn, bấm <kbd>1-5 R N</kbd></div>
     </div>
   </section>
+  <button id="gocNhin" class="cdt">Đổi góc nhìn</button>
 
   <div id="menu" hidden>
     <div id="menuCard" role="dialog" aria-label="Danh sách bài">
@@ -177,6 +190,13 @@ if(/(^|\.)laixesosan\.com$/.test(location.hostname))(function(w,d,s,l,i){w[l]=w[
       <li><span class="n">3</span><span>Tay: <kbd>F</kbd> nổ máy, <kbd>1</kbd> đến <kbd>5</kbd> và <kbd>R</kbd> vào số, <kbd>H</kbd> phanh tay, <kbd>J</kbd> <kbd>L</kbd> đánh lái. Cũng có thể nắm vô lăng bằng chuột để xoay.</span></li>
       <li><span class="n">4</span><span>Mắt: kéo chuột để nhìn quanh, <kbd>Z</kbd> <kbd>C</kbd> liếc gương trái, gương phải, giữ <kbd>B</kbd> để ngoái nhìn phía sau, <kbd>V</kbd> đổi góc nhìn.</span></li>
       <li><span class="n">5</span><span>Dải menu trên cùng có <b>Tập lái, Sa hình, Lý thuyết, Mô phỏng</b>. Mở menu thì xe tạm dừng.</span></li>
+    </ol>
+    <ol class="wsteps cdt">
+      <li><span class="n">1</span><span>Làm theo <b class="a">dòng chữ trên cùng</b>, chạm vào để đọc hết. Nút cần bấm sẽ <b class="a">sáng viền vàng</b>.</span></li>
+      <li><span class="n">2</span><span><b>Ngón trái:</b> xoay vô lăng, bấm xi nhan, phanh tay, nổ máy.</span></li>
+      <li><span class="n">3</span><span><b>Ngón phải:</b> kéo <b class="c">côn</b>, <b class="b">phanh</b>, <b class="g">ga</b> xuống là đạp, lên là nhả; bấm số để vào số.</span></li>
+      <li><span class="n">4</span><span>Thả tay thì <b class="c">côn</b> vẫn đứng yên tại chỗ, để rảnh ngón vào số. Bấm chữ <b class="c">CÔN</b> hoặc <b class="g">GA</b> để đổi giữa <b>giữ yên</b> và <b>tự nhả</b>.</span></li>
+      <li><span class="n">5</span><span>Vuốt trên kính lái để nhìn quanh, giữ nút <b>nhìn sau</b> để ngoái lại.</span></li>
     </ol>
     <div class="wbtns"><button class="primary" id="welcomeStart">Vào xe</button></div>
   </div>

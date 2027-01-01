@@ -39,8 +39,12 @@ $('bangDong').onclick=()=>dongBang(true);
 document.addEventListener('pointerdown',e=>{if(bangMo&&!e.target.closest('#bangHoc,#mucHoc'))dongBang()});
 /* Dải menu vừa bề rộng màn hình dù góc nhìn nào, tên người đăng nhập dài ngắn ra sao; nút Bản cũ luôn thấy */
 function vuaDau(){
-  const d=$('dau');d.className='';const o=d.querySelector('.opts');
+  if(NG.dt)return;const d=$('dau');d.className='';const o=d.querySelector('.opts');
   for(let i=1;i<9&&(d.scrollWidth>d.clientWidth||o.getBoundingClientRect().right>innerWidth);i++)d.classList.add('gon'+i);
 }
 addEventListener('resize',vuaDau);
-{const r=new ResizeObserver(vuaDau);r.observe($('mucHoc'));r.observe(document.querySelector('#dau .opts'))}
+/* Điện thoại không có dải menu: các nút tùy chọn dời vào bảng Menu */
+if(NG.dt){document.querySelector('#menuCard .lhead').after(document.querySelector('#dau .opts'));$('optFull').hidden=!document.fullscreenEnabled}
+$('optDung').onclick=()=>{$('menu').hidden=true;openWelcome()};
+$('optFull').onclick=async()=>{$('menu').hidden=true;try{if(document.fullscreenElement)return await document.exitFullscreen();await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch(e){}};
+{const r=new ResizeObserver(vuaDau);r.observe($('mucHoc'));if(!NG.dt)r.observe(document.querySelector('#dau .opts'))}

@@ -481,7 +481,7 @@ function renderExam(){
   const cur=ST[exam.ids[exam.i]],d=exam.d;
   const nd=$('need');
   if(d&&!d.done&&exam.full||d&&!d.done&&cur.no===0){
-    nd.hidden=false;nd.textContent=d.phase===1?'TÌNH HUỐNG NGUY HIỂM: phanh dừng ngay, bật đèn khẩn cấp (G).':'Tắt đèn khẩn cấp (G) rồi mới đi tiếp.';
+    const G=NG.dt?'':' (G)';nd.hidden=false;nd.textContent=d.phase===1?`TÌNH HUỐNG NGUY HIỂM: phanh dừng ngay, bật đèn khẩn cấp${G}.`:`Tắt đèn khẩn cấp${G} rồi mới đi tiếp.`;
   }else nd.hidden=true;
   const tot=exam.ids.length;
   $('stepNo').textContent=(exam.full?`BÀI ${cur.no} / ${tot}`:'LUYỆN TỪNG BÀI')+(exam.active?'':' · ĐANG ĐI TỚI');

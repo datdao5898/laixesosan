@@ -10,13 +10,14 @@ function renderUI(t){
   const[kx,ky]=POS[s.gear];$('knob').style.transform=`translate(${kx}px,${ky}px)`;
   if($('knobT').textContent!==s.gear)$('knobT').textContent=s.gear;
   $('btnIgn').classList.toggle('on',s.engine);$('btnIgn').firstChild.textContent=s.engine?'Tắt máy ':s.crank>0?'Đang đề ':'Nổ máy ';
-  $('btnHb').classList.toggle('on',s.hb);$('btnHb').firstChild.textContent=s.hb?'Đang kéo ':'Phanh tay ';
+  $('btnHb').classList.toggle('on',s.hb);$('btnHb').firstChild.textContent=s.hb?(NG.dt?'Phanh tay đang kéo':'Đang kéo '):'Phanh tay ';
   $('blinkL').classList.toggle('on',s.blink===-1);$('blinkR').classList.toggle('on',s.blink===1);
   const a=Math.round(Math.abs(s.steer)*100);
   const wt=a<4?'Thẳng':(s.steer>0?'Lái phải ':'Lái trái ')+a+'%';
   if(wt!==lastWheelTxt){$('wheelText').textContent=wt;lastWheelTxt=wt}
   const rpm=s.we*RPM;let r='';{const q=[s.gear,Math.round(kmh(s)),Math.round(rpm/50)*50].join();if(q!==lastRo){lastRo=q;$('roGear').textContent=s.gear;$('roKmh').textContent=Math.round(kmh(s));$('roRpm').textContent=Math.round(rpm/50)*50;$('roBar').style.width=clamp(rpm/7000*100,0,100)+'%'}}
   $('vlIcon').style.transform=`rotate(${(s.steer*540).toFixed(1)}deg)`;
+  if(NG.dt){$('vlXoay').style.transform=`rotate(${(s.steer*VL_TAY).toFixed(1)}deg)`;const het=Math.abs(s.steer)>.985;if($('vlHet').hidden===het){$('vlHet').hidden=!het;$('vlTay').classList.toggle('het',het)}$('vlTay').setAttribute('aria-valuenow',Math.round(s.steer*100))}
   if(s.engine&&s.gear!=='N'&&s.gear!=='R'&&s.clutch<.3){if(rpm>3200&&s.gear!=='5')r='↑ Nên lên số';else if(rpm<1050&&+s.gear>1&&kmh(s)>2)r='↓ Nên về số'}
   if(r!==lastReco){$('reco').textContent=r;lastReco=r}
   const sl=slopeX(s.x+Math.cos(s.h)*1.3,s.y+Math.sin(s.h)*1.3);let txt='';
@@ -97,7 +98,7 @@ function moBai(){ /* Mở thẳng một bài sa hình từ trang /sa-hinh/<slug>
 function openWelcome(){$('welcome').hidden=false;$('welcomeStart').focus()}
 function closeWelcome(){
   $('welcome').hidden=true;
-  try{localStorage.setItem('sts2-welcome','1')}catch(e){}
+  try{localStorage.setItem(NG.dt?'sts2-welcome-dt':'sts2-welcome','1')}catch(e){}
 }
 $('welcomeStart').addEventListener('click',closeWelcome);
 $('welcome').addEventListener('click',e=>{if(e.target===$('welcome'))closeWelcome()});
@@ -117,7 +118,7 @@ async function khoiDong(){
     try{datMay(1280,720,.1);const c=[V.r.compileAsync(V.sc,V.cam)];V.r.setRenderTarget(X.guong.giua.rt);c.push(V.r.compileAsync(V.sc,V.cam));V.r.setRenderTarget(null);await Promise.race([Promise.all(c),new Promise(r=>setTimeout(r,12000))])}catch(e){}
     bao(1);
   }catch(e){console.error(e);$('taiChu').innerHTML='Không tải được hình. Kiểm tra mạng rồi <a href="">tải lại trang</a>, hoặc dùng <a href="/v1/">bản cũ (v1)</a>.';$('taiO').hidden=$('taiV1').hidden=true;return}
-  let seen=null;try{seen=localStorage.getItem('sts2-welcome')}catch(e){}
+  let seen=null;try{seen=localStorage.getItem(NG.dt?'sts2-welcome-dt':'sts2-welcome')}catch(e){}
   /* Vài khung hình đầu máy còn dựng hiệu ứng nên giật: giữ màn chờ tới khi vẽ xong rồi mới mở */
   let con=4;const cho=()=>{if(V.dangTai||--con>0)return requestAnimationFrame(cho);$('tai').classList.add('xong');setTimeout(()=>{$('tai').hidden=true;if(!seen)openWelcome()},520)};
   requestAnimationFrame(t=>{frame(t);requestAnimationFrame(cho)});
